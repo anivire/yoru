@@ -371,7 +371,10 @@ export function applyImport(userId: number, provider: ImportSource, items: Impor
         updatedAt: now(),
       }
       if (existing) {
-        db.update(listEntries).set(values).where(eq(listEntries.id, existing.id)).run()
+        db.update(listEntries)
+          .set({ ...values, progress: Math.max(item.progress, existing.progress), notes: item.notes ?? existing.notes })
+          .where(eq(listEntries.id, existing.id))
+          .run()
         result.updated++
       } else {
         db.insert(listEntries).values({ ...values, userId, malId: item.malId, createdAt: now() }).run()
