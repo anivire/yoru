@@ -230,7 +230,7 @@ export function WatchSection({ anime, entry, room }: { anime: AnimeDetails; entr
     [malId, episode, client, watchedAt],
   )
 
-  const startAt = current?.position && current.duration && current.position / current.duration < 0.9 ? current.position : 0
+  const startAt = current?.position && current.duration && current.position / current.duration < watchedAt - 0.001 ? current.position : 0
   const streamError = stream.error instanceof ApiError ? stream.error : null
   const tokenProblem = streamError?.message === 'ANIME365_TOKEN_MISSING' || streamError?.message === 'ANIME365_TOKEN_INVALID'
 
