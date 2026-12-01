@@ -1,5 +1,6 @@
 import { desc, eq, sql } from 'drizzle-orm'
 import { Hono } from 'hono'
+import { bodyLimit } from 'hono/body-limit'
 import { IMPORT_PROVIDERS, type ImportProvider, type ImportSource, type ImportStatus } from '@yoru/shared'
 import { db } from '../db/client'
 import { imports, watchProgress } from '../db/schema'
@@ -11,6 +12,7 @@ import { parseSeanimeExport } from '../services/seanime'
 import { parseYoruExport } from '../services/yoru-import'
 
 const MAX_FILE_BYTES = 64 * 1024 * 1024
+const fileLimit = bodyLimit({ maxSize: MAX_FILE_BYTES + 64 * 1024, onError: () => badRequest('SEANIME_TOO_LARGE') })
 
 function providerParam(value: string): ImportProvider {
   if (!IMPORT_PROVIDERS.includes(value as ImportProvider)) badRequest('Unknown provider')
@@ -46,7 +48,7 @@ export const importRoutes = new Hono<AppEnv>()
     }
     return c.json(body)
   })
-  .post('/seanime', async (c) => {
+  .post('/seanime', fileLimit, async (c) => {
     const body = await c.req.parseBody()
     const file = body.file
     if (!(file instanceof File)) badRequest('SEANIME_NO_FILE')
@@ -54,7 +56,7 @@ export const importRoutes = new Hono<AppEnv>()
     const items = parseSeanimeExport(Buffer.from(await file.arrayBuffer()))
     return c.json(applyImport(c.get('user').id, 'seanime', items))
   })
-  .post('/yoru', async (c) => {
+  .post('/yoru', fileLimit, async (c) => {
     const body = await c.req.parseBody()
     const file = body.file
     if (!(file instanceof File)) badRequest('YORU_INVALID')

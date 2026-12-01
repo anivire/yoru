@@ -1,6 +1,7 @@
 import { and, count, desc, eq, gt, ne } from 'drizzle-orm'
 import { alias } from 'drizzle-orm/sqlite-core'
 import { Hono } from 'hono'
+import { bodyLimit } from 'hono/body-limit'
 import { HTTPException } from 'hono/http-exception'
 import { type AccountInfo, type AvatarCrop, type ProfileSettings, type PersonCard, type SessionInfo, type ShareInfo, confirmPasswordSchema, profileUpdateSchema, shareUpdateSchema, userSettingsSchema } from '@yoru/shared'
 import { db, now } from '../db/client'
@@ -80,7 +81,7 @@ export const meRoutes = new Hono<AppEnv>()
     if (Object.keys(patch).length) db.update(users).set(patch).where(eq(users.id, c.get('user').id)).run()
     return c.json(readProfile(c.get('user').id))
   })
-  .put('/avatar', async (c) => {
+  .put('/avatar', bodyLimit({ maxSize: MAX_GIF_AVATAR_BYTES, onError: () => { throw new HTTPException(413, { message: 'AVATAR_TOO_LARGE' }) } }), async (c) => {
     const bytes = new Uint8Array(await c.req.arrayBuffer())
     const type = imageType(bytes)
     if (!type) throw new HTTPException(400, { message: 'AVATAR_INVALID' })
