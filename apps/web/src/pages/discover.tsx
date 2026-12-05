@@ -62,8 +62,8 @@ function Hero({ items }: { items: AnimeSummary[] }) {
       onMouseLeave={() => setPaused(false)}
     >
       <HeroBackdrop src={banner.isPending ? null : (background ?? null)} />
-      <div className="page-frame page-top-double px-4 pb-12 sm:px-6">
-        <div className="mb-6 flex gap-1.5">
+      <div className="page-frame px-4 pb-12 pt-4 sm:px-6 sm:pt-(--page-top,2rem)">
+        <div className="mb-4 flex h-8 items-center gap-1.5">
           {items.map((item, i) => (
             <button
               key={item.malId}
@@ -121,8 +121,8 @@ function Hero({ items }: { items: AnimeSummary[] }) {
 
 function HeroSkeleton() {
   return (
-    <div className="page-frame page-top-double px-4 pb-12 sm:px-6">
-      <div className="mb-6 flex gap-1.5">
+    <div className="page-frame px-4 pb-12 pt-4 sm:px-6 sm:pt-(--page-top,2rem)">
+      <div className="mb-4 flex h-8 items-center gap-1.5">
         {Array.from({ length: 10 }, (_, i) => (
           <Skeleton key={i} className={cn('h-1 rounded-full', i === 0 ? 'w-8' : 'w-4')} />
         ))}

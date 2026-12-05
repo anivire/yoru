@@ -136,9 +136,9 @@ function Header({ anime, entry }: { anime: AnimeDetails; entry: ListEntry | null
   ].filter((f) => f !== null)
   return (
     <div>
-      <div className="page-frame page-top-double px-4 pb-10 sm:px-6">
+      <div className="page-frame px-4 pb-10 pt-4 sm:px-6 sm:pt-(--page-top,2rem)">
         <Breadcrumbs
-          className="mb-6"
+          className="mb-4 h-8"
           items={[
             { label: t('nav.home'), to: '/' },
             { label: t('nav.search'), to: '/search' },
