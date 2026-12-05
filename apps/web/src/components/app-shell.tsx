@@ -247,8 +247,8 @@ function UserMenu({ side = 'bottom', rail = false }: { side?: 'top' | 'bottom' |
           <RailLabel>{nameOf(user)}</RailLabel>
         </button>
       ) : (
-        <Button variant="secondary" size="icon" aria-label={t('nav.account')} className="overflow-hidden rounded-full">
-          {user.avatarUrl ? <UserAvatar user={user} className="size-full rounded-none" /> : <span className="text-[0.8125rem] font-semibold uppercase">{nameOf(user).slice(0, 1)}</span>}
+        <Button variant="secondary" size="icon" aria-label={t('nav.account')} className="overflow-hidden rounded-full active:scale-100">
+          {user.avatarUrl ? <UserAvatar user={user} className="size-full" /> : <span className="text-[0.8125rem] font-semibold uppercase">{nameOf(user).slice(0, 1)}</span>}
         </Button>
       )}
     </DropdownMenuTrigger>
@@ -466,10 +466,10 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <SettingsButton side={side} />
               </div>
               <NotificationsPopover side={side} />
-              <div className="hidden md:block">
+              <div className="hidden md:flex">
                 <UserMenu side={side} />
               </div>
-              <div className="md:hidden">
+              <div className="flex md:hidden">
                 <MobileMenu />
               </div>
             </div>
