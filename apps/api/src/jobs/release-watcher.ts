@@ -3,7 +3,7 @@ import { CALENDAR_SOURCES, type CalendarSource, type ReleaseSource, TRANSLATION_
 import { db, now } from '../db/client'
 import { activity, listEntries, notifications, providerMappings, providerReleases, socialNotifications, users } from '../db/schema'
 import { env } from '../env'
-import { cachePurgeExpired } from '../lib/http'
+import { cacheExpire, cachePurgeExpired } from '../lib/http'
 import { purgeExpiredSessions } from '../lib/auth'
 import { getSetting, setSetting } from '../lib/settings'
 import { featureEnabled } from '../lib/features'
@@ -223,6 +223,7 @@ async function checkAnime365() {
       const activeAt = a365Time(t.activeDateTime)
       const releasedAt = Number.isFinite(activeAt) ? new Date(activeAt).toISOString() : now()
       const release: Release = { provider: PROVIDER, malId, episode, kind, translationId: t.id, author, releasedAt }
+      cacheExpire(`a365:translations:${t.episodeId ?? t.episode?.id}`, `a365:episodes:${t.seriesId ?? t.series?.id}`)
       if (!store(release) || !isRecent(release)) continue
       created += notifyUsers(release)
       if (isPremiere(t, malId)) {
@@ -244,7 +245,9 @@ async function checkAnilibria() {
     if (!malId || !Number.isInteger(episode) || episode <= 0) continue
     const releasedAt = r.latest_episode?.updated_at ?? r.fresh_at ?? now()
     const release: Release = { provider: 'anilibria', malId, episode, kind: 'voice', translationId: r.id, author: null, releasedAt }
-    if (!store(release) || seeding || !isRecent(release)) continue
+    if (!store(release)) continue
+    cacheExpire(`anilibria:release:${r.id}`)
+    if (seeding || !isRecent(release)) continue
     created += notifyUsers(release)
     if (episode === 1 && (r.is_ongoing || recentYear(r.year)) && firstForProvider('anilibria', malId)) created += await notifyPremiere(release)
   }
@@ -261,7 +264,9 @@ async function checkKodik() {
     if (!Number.isInteger(malId) || malId <= 0 || !Number.isInteger(episode) || episode <= 0) continue
     const kind = r.translation.type === 'subtitles' ? 'sub' : 'voice'
     const release: Release = { provider: 'kodik', malId, episode, kind, translationId: r.translation.id, author: r.translation.title || null, releasedAt: r.updated_at }
-    if (!store(release) || seeding || !isRecent(release)) continue
+    if (!store(release)) continue
+    cacheExpire(`kodik:mal:${malId}`)
+    if (seeding || !isRecent(release)) continue
     created += notifyUsers(release)
     if (episode === 1 && recentYear(r.year) && firstForProvider('kodik', malId)) created += await notifyPremiere(release)
   }
