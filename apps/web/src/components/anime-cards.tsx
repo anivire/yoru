@@ -97,6 +97,27 @@ export function EpisodeCount({ current, total, className }: { current: number | 
   )
 }
 
+const MAX_CELLS = 12
+const WINDOW_CELLS = 10
+
+export function EpisodeBar({ from, to, total }: { from: number; to: number; total: number | null }) {
+  const count = Math.max(total ?? 0, to)
+  const size = count > MAX_CELLS ? WINDOW_CELLS : count
+  const start = Math.min(Math.max(to - size + 1, 1), count - size + 1)
+  const rest = count - (start + size - 1)
+  return (
+    <div className="mx-0.5 flex items-center gap-1.5">
+      <div className="flex flex-1 gap-0.5">
+        {Array.from({ length: size }, (_, i) => {
+          const episode = start + i
+          return <div key={episode} className={cn('h-1 flex-1 rounded-full', episode < from ? 'bg-accent/35' : episode <= to ? 'bg-accent' : 'bg-field')} />
+        })}
+      </div>
+      {rest > 0 ? <span className="text-[0.6875rem] font-medium leading-none tabular-nums text-muted-foreground">+{rest}</span> : null}
+    </div>
+  )
+}
+
 export function AnimeCard({
   anime,
   progress,

@@ -5,7 +5,7 @@ import { RiGroupFill } from '@remixicon/react'
 import { RiCalendarScheduleFill, RiDownload2Fill, RiPlayCircleFill, RiPlayLargeFill, RiSearchFill, RiTv2Fill } from '@remixicon/react'
 import { Fragment, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { AnimeCard, ContinueCard, Rail, Score, UpcomingCard } from '../components/anime-cards'
+import { AnimeCard, ContinueCard, EpisodeBar, Rail, Score, UpcomingCard } from '../components/anime-cards'
 import { ActivityHeatmap } from '../components/activity'
 import { HomeSkeleton, TextLine } from '../components/skeletons'
 import { Page, Section } from '../components/app-shell'
@@ -85,6 +85,25 @@ function HomeHero({ data }: { data: HomeData }) {
   const watching = data.watching[0]
   if (watching) return <Hero anime={watching.anime} episode={watching.progress + 1} label={t('home.watching')} />
   return null
+}
+
+function WatchingCard({ anime, progress }: { anime: AnimeSummary; progress: number }) {
+  const { t } = useTranslation()
+  const total = anime.episodes
+  return (
+    <div className="flex flex-col gap-1.5">
+      <AnimeCard
+        anime={anime}
+        subtitle={
+          <>
+            <span className="font-semibold text-accent">{t('feed.episodeShort', { episode: progress })}</span>
+            {total ? ` ${t('feed.ofTotal', { total })}` : null}
+          </>
+        }
+      />
+      <EpisodeBar from={1} to={progress} total={total} />
+    </div>
+  )
 }
 
 function FriendsWatching() {
@@ -170,11 +189,7 @@ export function HomePage() {
       >
         <Rail size="poster">
           {data.watching.map((e) => (
-            <AnimeCard
-              key={e.malId}
-              anime={e.anime}
-              progress={e.progress}
-            />
+            <WatchingCard key={e.malId} anime={e.anime} progress={e.progress} />
           ))}
         </Rail>
       </Section>
