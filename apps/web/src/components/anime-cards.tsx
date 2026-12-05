@@ -569,9 +569,3 @@ function RailArrow({ dir, visible, size, label, onClick }: { dir: 1 | -1; visibl
     </button>
   )
 }
-
-export function UpcomingGrid({ children }: { children: ReactNode }) {
-  const { stretch, pageWidth } = useAppearance()
-  const narrow = pageWidth === '3xl' || pageWidth === '4xl'
-  return <div className={cn('grid gap-4', stretch ? 'grid-cols-[repeat(auto-fill,minmax(18rem,1fr))]' : narrow ? 'sm:grid-cols-2' : 'sm:grid-cols-2 lg:grid-cols-4')}>{children}</div>
-}

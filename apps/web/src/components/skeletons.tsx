@@ -1,5 +1,5 @@
 import { Skeleton, cn } from '@yoru/ui'
-import { PosterGrid, Rail, UpcomingGrid } from './anime-cards'
+import { PosterGrid, Rail } from './anime-cards'
 
 export function TextLine({ className, bar }: { className?: string; bar?: string }) {
   return (
@@ -118,15 +118,15 @@ export function HomeSkeleton() {
         </section>
         <section className="mt-10">
           <SectionTitleSkeleton hint icon />
-          <UpcomingGrid>
-            {Array.from({ length: 4 }, (_, i) => (
+          <Rail>
+            {Array.from({ length: 6 }, (_, i) => (
               <UpcomingCardSkeleton key={i} />
             ))}
-          </UpcomingGrid>
+          </Rail>
         </section>
         <section className="mt-10">
           <SectionTitleSkeleton icon />
-          <PosterGridSkeleton count={6} />
+          <PosterRailSkeleton />
         </section>
       </div>
     </>

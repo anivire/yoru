@@ -5,7 +5,7 @@ import { RiGroupFill } from '@remixicon/react'
 import { RiCalendarScheduleFill, RiDownload2Fill, RiPlayCircleFill, RiPlayLargeFill, RiSearchFill, RiTv2Fill } from '@remixicon/react'
 import { Fragment, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { AnimeCard, ContinueCard, PosterGrid, Rail, Score, UpcomingCard, UpcomingGrid } from '../components/anime-cards'
+import { AnimeCard, ContinueCard, Rail, Score, UpcomingCard } from '../components/anime-cards'
 import { ActivityHeatmap } from '../components/activity'
 import { HomeSkeleton, TextLine } from '../components/skeletons'
 import { Page, Section } from '../components/app-shell'
@@ -149,11 +149,11 @@ export function HomePage() {
           </Button>
         }
       >
-        <UpcomingGrid>
-          {data.upcoming.slice(0, 8).map((item) => (
+        <Rail>
+          {data.upcoming.map((item) => (
             <UpcomingCard key={item.anime.malId} item={item} />
           ))}
-        </UpcomingGrid>
+        </Rail>
       </Section>
     ) : null,
     friends: <FriendsWatching />,
@@ -168,7 +168,7 @@ export function HomePage() {
           </Button>
         }
       >
-        <PosterGrid>
+        <Rail size="poster">
           {data.watching.map((e) => (
             <AnimeCard
               key={e.malId}
@@ -176,7 +176,7 @@ export function HomePage() {
               progress={e.progress}
             />
           ))}
-        </PosterGrid>
+        </Rail>
       </Section>
     ) : null,
   }
