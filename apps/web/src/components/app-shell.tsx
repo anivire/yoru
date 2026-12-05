@@ -110,7 +110,7 @@ function DesktopNav({ side }: { side: 'top' | 'bottom' }) {
   const { pathname } = useLocation()
   const { pageWidth, hiddenNav, navOrder } = useAppearance()
   const fits = useFits(frame, full)
-  const compact = side === 'top' || !fits
+  const compact = !fits
   const indicator = useSlidingIndicator(ref, '[aria-current="page"]', `${pathname}|${pageWidth}|${hiddenNav.join()}|${navOrder.join()}|${compact}`)
   return (
     <div ref={frame} className="relative hidden min-w-0 flex-1 justify-center md:flex">
