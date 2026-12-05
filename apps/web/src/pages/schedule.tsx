@@ -42,13 +42,13 @@ function monthRange(month: Date) {
   return { start: days[0]!, end: new Date(days[days.length - 1]!.getTime() + DAY - 1), days }
 }
 
-function buildCells(days: Date[], byDay: Map<string, ScheduleItem[]>): Cell[] {
+function buildCells(days: Date[], byDay: Map<string, ScheduleItem[]>, offset: number): Cell[] {
   const cells: Cell[] = []
   for (const day of days) {
     const items = byDay.get(dayKey(day)) ?? []
     const chunks = Math.max(1, Math.ceil(items.length / CELL_ITEMS))
     for (let c = 0; c < chunks; c++) {
-      const col = cells.length % COLUMNS
+      const col = (offset + cells.length) % COLUMNS
       cells.push({
         day,
         items: items.slice(c * CELL_ITEMS, (c + 1) * CELL_ITEMS),
@@ -163,7 +163,8 @@ export function SchedulePage() {
     return map
   }, [data, listScope])
 
-  const cells = useMemo(() => buildCells(range.days, byDay), [range, byDay])
+  const offset = (range.start.getDay() + 6) % 7
+  const cells = useMemo(() => buildCells(range.days, byDay, offset), [range, byDay, offset])
   const today = startOfDay(new Date())
   const monthTitle = month.toLocaleDateString(i18n.language, { month: 'long', year: 'numeric' })
   const shift = (delta: number) => setMonth((m) => new Date(m.getFullYear(), m.getMonth() + delta, 1))
@@ -224,6 +225,11 @@ export function SchedulePage() {
       ) : (
         <>
           <div className={cn('hidden grid-cols-7 gap-2', !narrow && 'md:grid')}>
+            {Array.from({ length: offset }, (_, i) => (
+              <div key={`pad-${i}`} className="rounded-xl bg-surface p-1.5 opacity-40">
+                <DayHeader day={new Date(month.getFullYear(), month.getMonth(), i - offset + 1)} total={0} today={false} />
+              </div>
+            ))}
             {cells.map((cell, i) => {
               const isToday = cell.day.getTime() === today.getTime()
               return (
