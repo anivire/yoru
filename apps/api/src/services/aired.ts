@@ -15,8 +15,7 @@ function calendarAired(): Map<number, number> {
   const map = new Map<number, number>()
   if (featureEnabled('discover')) {
     for (const e of cacheGet<CalendarEntry[]>('shiki:calendar') ?? []) {
-      const byNext = Date.parse(e.next_episode_at) > Date.now() ? e.next_episode - 1 : e.next_episode
-      const aired = Math.max(e.anime.episodes_aired ?? 0, byNext)
+      const aired = Math.max(e.anime.episodes_aired ?? 0, e.next_episode - 1)
       if (aired > 0) map.set(e.anime.id, aired)
     }
   }

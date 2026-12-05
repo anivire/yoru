@@ -273,15 +273,23 @@ async function checkSchedule() {
   const seeding = firstRun('shikimori')
   let created = 0
   for (const e of await shikimori.calendar()) {
-    const airedAt = Date.parse(e.next_episode_at)
-    const justAired = airedAt <= Date.now()
-    const episode = justAired ? e.next_episode : e.next_episode - 1
-    if (!Number.isInteger(episode) || episode <= 0) continue
-    const releasedAt = justAired ? new Date(airedAt).toISOString() : now()
-    const tracked = justAired || known('shikimori', e.anime.id, episode - 1, 'raw')
-    created += record({ provider: 'shikimori', malId: e.anime.id, episode, kind: 'raw', translationId: 0, author: null, releasedAt }, !seeding && tracked)
+    const episode = Math.max(e.anime.episodes_aired ?? 0, e.next_episode - 1)
+    if (!Number.isInteger(episode)) continue
+    forgetUnaired(e.anime.id, episode)
+    if (episode <= 0) continue
+    const tracked = episode === 1 || known('shikimori', e.anime.id, episode - 1, 'raw')
+    created += record({ provider: 'shikimori', malId: e.anime.id, episode, kind: 'raw', translationId: 0, author: null, releasedAt: now() }, !seeding && tracked)
   }
   return created
+}
+
+function forgetUnaired(malId: number, aired: number) {
+  db.delete(providerReleases)
+    .where(and(eq(providerReleases.provider, 'shikimori'), eq(providerReleases.kind, 'raw'), eq(providerReleases.malId, malId), gt(providerReleases.episode, aired)))
+    .run()
+  db.delete(notifications)
+    .where(and(eq(notifications.type, 'aired'), eq(notifications.provider, 'shikimori'), eq(notifications.malId, malId), gt(notifications.episode, aired)))
+    .run()
 }
 
 function notifySequel(malId: number, franchise: number[]) {
