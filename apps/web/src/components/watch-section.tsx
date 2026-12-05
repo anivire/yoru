@@ -153,11 +153,16 @@ export function WatchSection({ anime, entry, room }: { anime: AnimeDetails; entr
     [params, setParams],
   )
 
-  const translations = useQuery({
-    queryKey: ['translations', malId, source, episode, kind],
-    queryFn: () => api.translations(malId, source!, episode!, kind),
-    enabled: Boolean(source && episode && available),
+  const canLoad = Boolean(source && episode && available)
+  const queriedKinds = kinds.includes(kind) ? kinds : [kind]
+  const byKind = useQueries({
+    queries: queriedKinds.map((k) => ({
+      queryKey: ['translations', malId, source, episode, k],
+      queryFn: () => api.translations(malId, source!, episode!, k),
+      enabled: canLoad,
+    })),
   })
+  const translations = byKind[queriedKinds.indexOf(kind)]!
 
   const inRoom = Boolean(room)
   const playerColumnRef = useRef<HTMLDivElement>(null)
@@ -388,7 +393,20 @@ export function WatchSection({ anime, entry, room }: { anime: AnimeDetails; entr
             setParam({ kind: v })
             shareMedia({ kind: parseKind(v) ?? kind, author: null })
           }}
-          options={kinds.map((k) => ({ value: k, label: t(`player.${k}`) }))}
+          options={kinds.map((k) => {
+            const query = byKind[queriedKinds.indexOf(k)]
+            const count = query?.data?.length
+            return {
+              value: k,
+              label: t(`player.${k}`),
+              hint: !canLoad ? undefined : count !== undefined ? (count ? t('player.variants', { count }) : <span className="text-danger">{t('player.noVariants')}</span>) : query?.isError ? '—' : (
+                <span className="inline-flex items-center gap-1.5">
+                  <Spinner className="size-3" />
+                  {t('common.loading')}
+                </span>
+              ),
+            }
+          })}
         />
         <div className={cn('col-span-full flex min-w-0 gap-2', side ? 'max-sm:order-1' : 'order-1')}>
           <Select

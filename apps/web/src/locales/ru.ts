@@ -608,6 +608,11 @@ export const ru = {
     notFound: 'Аниме не найдено',
   },
   player: {
+    variants_one: '{{count}} вариант',
+    variants_few: '{{count}} варианта',
+    variants_many: '{{count}} вариантов',
+    variants_other: '{{count}} варианта',
+    noVariants: 'Нет вариантов',
     skip: { op: 'Пропустить опенинг', ed: 'Пропустить эндинг', recap: 'Пропустить пересказ' },
     watch: { op: 'Смотреть опенинг', ed: 'Смотреть эндинг', recap: 'Смотреть пересказ' },
     segment: { op: 'Опенинг', ed: 'Эндинг', recap: 'Пересказ' },

@@ -610,6 +610,11 @@ export const en: Messages = {
     notFound: 'Anime not found',
   },
   player: {
+    variants_one: '{{count}} option',
+    variants_few: '{{count}} options',
+    variants_many: '{{count}} options',
+    variants_other: '{{count}} options',
+    noVariants: 'None available',
     skip: { op: 'Skip opening', ed: 'Skip ending', recap: 'Skip recap' },
     watch: { op: 'Watch opening', ed: 'Watch ending', recap: 'Watch recap' },
     segment: { op: 'Opening', ed: 'Ending', recap: 'Recap' },
