@@ -731,7 +731,7 @@ export function Player({ sources, subtitlesUrl, startAt, title, subtitle, autoPl
       data-sound="none"
       data-player-stretched={stretched ? '' : undefined}
       className={cn(
-        'group/player overflow-hidden bg-black text-white',
+        'group/player overflow-hidden text-white',
         stretched ? 'fixed inset-0 z-[100] h-dvh w-screen' : fullscreen ? 'relative h-full w-full' : 'relative aspect-video w-full',
         full ? 'rounded-none' : 'rounded-xl',
         !controls && 'cursor-none',
@@ -792,7 +792,7 @@ export function Player({ sources, subtitlesUrl, startAt, title, subtitle, autoPl
       >
         <video
           ref={videoRef}
-          className="h-full w-full"
+          className="h-full w-full bg-black"
           playsInline
           preload="metadata"
           onPlay={() => {
