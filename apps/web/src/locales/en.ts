@@ -682,6 +682,8 @@ export const en: Messages = {
     filler: 'Filler',
     recap: 'Recap',
     episodesTitle: 'Episodes',
+    hideEpisodes: 'Hide episodes',
+    showEpisodes: 'Show episodes',
     resume: 'Resume from {{time}}',
   },
   recap: {

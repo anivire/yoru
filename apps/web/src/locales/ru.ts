@@ -680,6 +680,8 @@ export const ru = {
     filler: 'Филлер',
     recap: 'Рекап',
     episodesTitle: 'Серии',
+    hideEpisodes: 'Скрыть серии',
+    showEpisodes: 'Показать серии',
     resume: 'Продолжить с {{time}}',
   },
   recap: {
