@@ -323,13 +323,15 @@ export function PosterGrid({ children, className, fullRows = false }: { children
   const { ref, columns, width } = useGridColumns(fullRows || virtual)
   const shown = fullRows && columns > 0 && items.length > columns ? items.slice(0, items.length - (items.length % columns)) : items
   const columnsClass = stretch
-    ? 'grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] sm:grid-cols-[repeat(auto-fill,minmax(11rem,1fr))]'
+    ? 'grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] @lg:grid-cols-[repeat(auto-fill,minmax(11rem,1fr))]'
     : narrow
-      ? 'grid-cols-2 sm:grid-cols-3 md:grid-cols-4'
-      : 'grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6'
+      ? 'grid-cols-2 @lg:grid-cols-3 @[40rem]:grid-cols-4'
+      : 'grid-cols-2 @lg:grid-cols-3 @[40rem]:grid-cols-4 @4xl:grid-cols-5 @6xl:grid-cols-6'
   return (
-    <div ref={ref} className={cn('grid gap-x-4 gap-y-6', columnsClass, className)}>
-      {!virtual ? shown : columns > 0 ? <VirtualRows gridRef={ref} grid={cn('grid gap-x-4', columnsClass)} items={shown} columns={columns} columnWidth={width} /> : null}
+    <div className="@container">
+      <div ref={ref} className={cn('grid gap-x-4 gap-y-6', columnsClass, className)}>
+        {!virtual ? shown : columns > 0 ? <VirtualRows gridRef={ref} grid={cn('grid gap-x-4', columnsClass)} items={shown} columns={columns} columnWidth={width} /> : null}
+      </div>
     </div>
   )
 }
