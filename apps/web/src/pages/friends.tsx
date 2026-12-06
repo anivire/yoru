@@ -31,7 +31,7 @@ function PeopleSearch() {
   const results = useQuery({ queryKey: ['users', query], queryFn: () => api.searchUsers(query) })
   let content: ReactNode = null
   if (results.isPending) content = <UserGridSkeleton />
-  else if (!results.data?.length) content = <EmptyState mood="thinking" title={query ? t('friends.noResults') : t('friends.noUsers')} />
+  else if (!results.data?.length) content = <EmptyState title={query ? t('friends.noResults') : t('friends.noUsers')} />
   else content = <UserGrid users={results.data} />
   return (
     <div className="grow-empty flex flex-col gap-4">

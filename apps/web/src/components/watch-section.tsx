@@ -54,7 +54,7 @@ function authorKey(malId: number, kind: StreamKind) {
   return `yoru:author:${malId}:${kind}`
 }
 
-function PlayerMessage({ children, mood = 'thinking', action }: { children?: ReactNode; mood?: 'thinking' | 'error' | 'sleepy'; action?: ReactNode }) {
+function PlayerMessage({ children, mood = 'idle', action }: { children?: ReactNode; mood?: 'idle' | 'error' | 'sleepy'; action?: ReactNode }) {
   return (
     <div className="grid aspect-video w-full place-items-center rounded-xl bg-inset p-6">
       <div className="flex max-w-sm flex-col items-center gap-3 text-center text-sm text-muted-foreground">
@@ -298,7 +298,7 @@ export function WatchSection({ anime, entry, room }: { anime: AnimeDetails; entr
     body = <PlayerMessage mood="sleepy">{t('player.notAvailable', { provider: providerName })}</PlayerMessage>
   } else if (translations.isPending || (translationId && stream.isPending)) {
     body = (
-      <PlayerMessage mood="thinking">
+      <PlayerMessage>
         <Spinner />
       </PlayerMessage>
     )
@@ -352,7 +352,7 @@ export function WatchSection({ anime, entry, room }: { anime: AnimeDetails; entr
 
   if (room && !room.media) {
     body = (
-      <PlayerMessage mood="thinking">
+      <PlayerMessage>
         <Spinner />
       </PlayerMessage>
     )

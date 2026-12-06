@@ -165,7 +165,7 @@ export function SearchPage() {
       ) : results.isError ? (
         <EmptyState mood="error" title={t('common.error')} description={results.error.message} action={<Button onClick={() => results.refetch()}>{t('common.retry')}</Button>} />
       ) : !items.length ? (
-        <EmptyState mood="thinking" title={t('search.nothing')} description={t('search.nothingHint')} />
+        <EmptyState title={t('search.nothing')} description={t('search.nothingHint')} />
       ) : (
         <>
           <PosterGrid fullRows={results.hasNextPage}>
