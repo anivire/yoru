@@ -362,11 +362,14 @@ export function Player({ sources, subtitlesUrl, startAt, title, subtitle, autoPl
     if (!video) return
     const enter = () => setPip(true)
     const leave = () => setPip(false)
+    const mode = () => setPip((video as WebkitVideo).webkitPresentationMode === 'picture-in-picture')
     video.addEventListener('enterpictureinpicture', enter)
     video.addEventListener('leavepictureinpicture', leave)
+    video.addEventListener('webkitpresentationmodechanged', mode)
     return () => {
       video.removeEventListener('enterpictureinpicture', enter)
       video.removeEventListener('leavepictureinpicture', leave)
+      video.removeEventListener('webkitpresentationmodechanged', mode)
       if (document.pictureInPictureElement === video) void document.exitPictureInPicture().catch(() => undefined)
     }
   }, [])
@@ -1180,11 +1183,16 @@ export function Player({ sources, subtitlesUrl, startAt, title, subtitle, autoPl
                 </div>
               ) : null}
             </div>
-            {document.pictureInPictureEnabled ? (
+            {document.pictureInPictureEnabled || WEBKIT_PIP ? (
               <ControlButton
                 label={t('player.pip')}
                 active={pip}
-                onClick={() => void (pip ? document.exitPictureInPicture() : videoRef.current?.requestPictureInPicture())?.catch(() => undefined)}
+                onClick={() => {
+                  const v = videoRef.current as WebkitVideo | null
+                  if (!v) return
+                  if (v.webkitSupportsPresentationMode?.('picture-in-picture')) v.webkitSetPresentationMode?.(pip ? 'inline' : 'picture-in-picture')
+                  else void (pip ? document.exitPictureInPicture() : v.requestPictureInPicture()).catch(() => undefined)
+                }}
                 icon={<RiPictureInPicture2Fill />}
               />
             ) : null}
@@ -1212,6 +1220,14 @@ function TouchButton({ label, onClick, icon, enabled, large }: { label: string; 
     </button>
   )
 }
+
+type WebkitVideo = HTMLVideoElement & {
+  webkitPresentationMode?: string
+  webkitSupportsPresentationMode?: (mode: string) => boolean
+  webkitSetPresentationMode?: (mode: string) => void
+}
+
+const WEBKIT_PIP = typeof HTMLVideoElement !== 'undefined' && 'webkitSetPresentationMode' in HTMLVideoElement.prototype
 
 function ControlButton({ label, onClick, icon, active, badge, className }: { label: string; onClick: () => void; icon: ReactNode; active?: boolean; badge?: string; className?: string }) {
   return (
