@@ -17,7 +17,7 @@ export function EpisodeList({
   onSelect: (n: number) => void
 }) {
   const { t } = useTranslation()
-  const [view, setView] = useState<'list' | 'grid'>(() => (readStorage('yoru:episodes-view') === 'grid' ? 'grid' : 'list'))
+  const [view, setView] = useState<'list' | 'grid'>(() => (readStorage('yoru:episodes-view') === 'list' ? 'list' : 'grid'))
   const activeRef = useRef<HTMLButtonElement>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
