@@ -1037,12 +1037,12 @@ export function Player({ sources, subtitlesUrl, startAt, title, subtitle, autoPl
         </div>
       ) : null}
 
-      <div style={stretched ? SAFE_TOP : undefined} className={cn('pointer-events-none absolute inset-x-0 top-0 bg-gradient-to-b from-black/70 to-transparent px-3 pb-8 pt-2.5 transition-opacity sm:px-5 sm:pb-10 sm:pt-4', controls ? 'opacity-100' : 'opacity-0')}>
+      <div style={stretched ? SAFE_TOP : undefined} className={cn('pointer-events-none absolute inset-x-0 top-0 z-[6] bg-gradient-to-b from-black/70 to-transparent px-3 pb-8 pt-2.5 transition-opacity sm:px-5 sm:pb-10 sm:pt-4', controls ? 'opacity-100' : 'opacity-0')}>
         <div className="truncate text-xs text-white/70 sm:text-[0.8125rem]">{subtitle}</div>
         <div className="truncate text-sm font-medium sm:text-[0.9375rem]">{title}</div>
       </div>
 
-      <div onPointerDown={poke} style={stretched ? SAFE_BOTTOM : undefined} className={cn('absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/40 to-transparent px-2 pb-1.5 pt-10 transition-opacity sm:px-4 sm:pb-3 sm:pt-14', controls ? 'opacity-100' : 'pointer-events-none opacity-0')}>
+      <div onPointerDown={poke} style={stretched ? SAFE_BOTTOM : undefined} className={cn('absolute inset-x-0 bottom-0 z-[6] bg-gradient-to-t from-black/85 via-black/40 to-transparent px-2 pb-1.5 pt-10 transition-opacity sm:px-4 sm:pb-3 sm:pt-14', controls ? 'opacity-100' : 'pointer-events-none opacity-0')}>
         <div
           className="group/seek relative mb-2 flex h-4 cursor-pointer touch-none items-center"
           onPointerDown={(e) => {

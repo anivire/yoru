@@ -359,7 +359,7 @@ export function WatchSection({ anime, entry, room }: { anime: AnimeDetails; entr
   }
 
   return (
-    <section id="watch" className="min-w-0 scroll-mt-20">
+    <section id="watch" className="@container min-w-0 scroll-mt-20">
       <div
         className={cn(
           'mb-3 grid min-w-0 gap-2',
