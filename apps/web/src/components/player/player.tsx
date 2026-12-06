@@ -1183,7 +1183,7 @@ export function Player({ sources, subtitlesUrl, startAt, title, subtitle, autoPl
                 </div>
               ) : null}
             </div>
-            {document.pictureInPictureEnabled || WEBKIT_PIP ? (
+            {!IOS_WEB_APP && (document.pictureInPictureEnabled || WEBKIT_PIP) ? (
               <ControlButton
                 label={t('player.pip')}
                 active={pip}
@@ -1228,6 +1228,8 @@ type WebkitVideo = HTMLVideoElement & {
 }
 
 const WEBKIT_PIP = typeof HTMLVideoElement !== 'undefined' && 'webkitSetPresentationMode' in HTMLVideoElement.prototype
+
+const IOS_WEB_APP = typeof navigator !== 'undefined' && (navigator as Navigator & { standalone?: boolean }).standalone === true
 
 function ControlButton({ label, onClick, icon, active, badge, className }: { label: string; onClick: () => void; icon: ReactNode; active?: boolean; badge?: string; className?: string }) {
   return (
