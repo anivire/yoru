@@ -91,7 +91,6 @@ export function Mascot({
       height={`${size / 16}rem`}
       viewBox="0 0 64 64"
       className={cn('shrink-0 overflow-visible', className)}
-      style={animated && mood !== 'sleepy' ? { animation: 'kata-bob 3.2s ease-in-out infinite' } : undefined}
       aria-hidden
     >
       <g transform={SQUARE}>
