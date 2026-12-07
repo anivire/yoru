@@ -71,7 +71,7 @@ export function LoginPage() {
 }
 
 export function InviteForm({ code, role }: { code: string; role: string | null }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const navigate = useNavigate()
   const client = useQueryClient()
   const [username, setUsername] = useState('')
@@ -79,7 +79,7 @@ export function InviteForm({ code, role }: { code: string; role: string | null }
   const [confirm, setConfirm] = useState('')
   const mismatch = confirm.length > 0 && confirm !== password
   const register = useMutation({
-    mutationFn: () => api.register(code, username, password),
+    mutationFn: () => api.register(code, username, password, i18n.language === 'en' ? 'en' : 'ru'),
     onSuccess: (user) => {
       client.setQueryData(keys.me, user)
       writeStorage(`yoru:welcome:${user.id}`, '1')

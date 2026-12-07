@@ -1,5 +1,6 @@
 import type {
   AvatarCrop,
+  Locale,
   NotificationSources,
   PersonPage,
   UserSettingsInput,
@@ -113,7 +114,7 @@ export const api = {
   login: (username: string, password: string) => request<User>('POST', '/auth/login', { username, password }),
   logout: () => request<{ ok: true }>('POST', '/auth/logout'),
   invite: (code: string) => get<{ valid: boolean; role: string | null; inviter: { username: string; displayName: string | null } | null }>(`/auth/invite/${encodeURIComponent(code)}`),
-  register: (code: string, username: string, password: string) => request<User>('POST', '/auth/register', { code, username, password }),
+  register: (code: string, username: string, password: string, locale: Locale) => request<User>('POST', '/auth/register', { code, username, password, locale }),
   clearData: (password: string) => request<{ ok: true }>('POST', '/me/clear', { password }),
   deleteAccount: (password: string) => request<{ ok: true }>('POST', '/me/delete', { password }),
   changePassword: (currentPassword: string, newPassword: string) =>

@@ -63,7 +63,7 @@ export const authRoutes = new Hono<AppEnv>()
       if (tx.select({ id: users.id }).from(users).where(eq(users.username, input.username)).get()) throw new HTTPException(409, { message: 'USERNAME_TAKEN' })
       const created = tx
         .insert(users)
-        .values({ username: input.username, passwordHash, role: invite.role, invitedBy: invite.createdBy, inviteId: invite.id, createdAt: now() })
+        .values({ username: input.username, passwordHash, locale: input.locale, role: invite.role, invitedBy: invite.createdBy, inviteId: invite.id, createdAt: now() })
         .returning()
         .get()
       const claimed = tx
