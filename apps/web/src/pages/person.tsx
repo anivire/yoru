@@ -17,7 +17,7 @@ import { i18n } from '../lib/i18n'
 import { keys } from '../lib/queries'
 import { useDocumentTitle } from '../lib/title'
 
-const HEADER_FRAME = 'page-frame page-top-double px-4 pb-10 sm:px-6'
+const HEADER_FRAME = 'page-frame px-4 pb-10 pt-4 sm:px-6 sm:pt-(--page-top,2rem)'
 
 function birthday(b: Person['birthday']) {
   if (!b) return null
@@ -58,7 +58,7 @@ function PersonHeader({ person, crumbs }: { person: Person; crumbs: Crumb[] }) {
   const long = (person.description?.length ?? 0) > 400
   return (
     <div className={HEADER_FRAME}>
-      <Breadcrumbs items={crumbs} className="mb-6" />
+      <Breadcrumbs items={crumbs} className="mb-4 h-8" />
       <div className="flex flex-col items-center gap-5 sm:flex-row sm:items-start sm:gap-6">
         <div className="flex w-36 shrink-0 flex-col gap-3 sm:w-48">
           {person.imageUrl ? (
@@ -146,7 +146,7 @@ function PersonSkeleton() {
   return (
     <div className="relative isolate -mt-(--header-h) pt-(--header-h)">
       <div className={HEADER_FRAME}>
-        <TextLine className="mb-6 text-[0.8125rem]" bar="w-56" />
+        <TextLine className="mb-4 h-8 text-[0.8125rem]" bar="w-56" />
         <div className="flex flex-col items-center gap-5 sm:flex-row sm:items-start sm:gap-6">
           <div className="flex w-36 shrink-0 flex-col gap-3 sm:w-48">
             <Skeleton className="aspect-[2/3] w-full rounded-xl" />

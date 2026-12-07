@@ -146,7 +146,7 @@ export function TogetherPage() {
               ))}
             </PickGrid>
           ) : (
-            <EmptyState mood="thinking" title={t('search.nothing')} />
+            <EmptyState title={t('search.nothing')} />
           )
         ) : watching.isPending ? (
           <PickSkeleton />

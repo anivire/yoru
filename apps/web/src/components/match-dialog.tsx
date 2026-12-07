@@ -28,9 +28,9 @@ export function MatchDialog({ malId, match, defaultQuery }: { malId: number; mat
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant="ghost" aria-label={t('player.manualMatch')} title={t('player.manualMatch')} className="h-10 rounded-xl px-3.5 max-sm:w-10 max-sm:bg-foreground/[0.05] max-sm:px-0">
+        <Button variant="ghost" aria-label={t('player.manualMatch')} title={t('player.manualMatch')} className="h-10 w-10 rounded-xl bg-foreground/[0.05] px-0 @min-[60rem]:w-auto @min-[60rem]:bg-transparent @min-[60rem]:px-3.5">
           <RiLinksFill />
-          <span className="hidden sm:inline">{t('player.manualMatch')}</span>
+          <span className="hidden @min-[60rem]:inline">{t('player.manualMatch')}</span>
         </Button>
       </DialogTrigger>
       <DialogContent title={t('player.matchTitle')} description={t('player.matchHint')} className="w-[min(92vw,36rem)]">

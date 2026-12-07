@@ -362,11 +362,14 @@ export function Player({ sources, subtitlesUrl, startAt, title, subtitle, autoPl
     if (!video) return
     const enter = () => setPip(true)
     const leave = () => setPip(false)
+    const mode = () => setPip((video as WebkitVideo).webkitPresentationMode === 'picture-in-picture')
     video.addEventListener('enterpictureinpicture', enter)
     video.addEventListener('leavepictureinpicture', leave)
+    video.addEventListener('webkitpresentationmodechanged', mode)
     return () => {
       video.removeEventListener('enterpictureinpicture', enter)
       video.removeEventListener('leavepictureinpicture', leave)
+      video.removeEventListener('webkitpresentationmodechanged', mode)
       if (document.pictureInPictureElement === video) void document.exitPictureInPicture().catch(() => undefined)
     }
   }, [])
@@ -728,7 +731,7 @@ export function Player({ sources, subtitlesUrl, startAt, title, subtitle, autoPl
       data-sound="none"
       data-player-stretched={stretched ? '' : undefined}
       className={cn(
-        'group/player overflow-hidden bg-black text-white',
+        'group/player overflow-hidden text-white',
         stretched ? 'fixed inset-0 z-[100] h-dvh w-screen' : fullscreen ? 'relative h-full w-full' : 'relative aspect-video w-full',
         full ? 'rounded-none' : 'rounded-xl',
         !controls && 'cursor-none',
@@ -789,7 +792,7 @@ export function Player({ sources, subtitlesUrl, startAt, title, subtitle, autoPl
       >
         <video
           ref={videoRef}
-          className="h-full w-full"
+          className="h-full w-full bg-black"
           playsInline
           preload="metadata"
           onPlay={() => {
@@ -1037,12 +1040,12 @@ export function Player({ sources, subtitlesUrl, startAt, title, subtitle, autoPl
         </div>
       ) : null}
 
-      <div style={stretched ? SAFE_TOP : undefined} className={cn('pointer-events-none absolute inset-x-0 top-0 bg-gradient-to-b from-black/70 to-transparent px-3 pb-8 pt-2.5 transition-opacity sm:px-5 sm:pb-10 sm:pt-4', controls ? 'opacity-100' : 'opacity-0')}>
+      <div style={stretched ? SAFE_TOP : undefined} className={cn('pointer-events-none absolute inset-x-0 top-0 z-[6] bg-gradient-to-b from-black/70 to-transparent px-3 pb-8 pt-2.5 transition-opacity sm:px-5 sm:pb-10 sm:pt-4', controls ? 'opacity-100' : 'opacity-0')}>
         <div className="truncate text-xs text-white/70 sm:text-[0.8125rem]">{subtitle}</div>
         <div className="truncate text-sm font-medium sm:text-[0.9375rem]">{title}</div>
       </div>
 
-      <div onPointerDown={poke} style={stretched ? SAFE_BOTTOM : undefined} className={cn('absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/40 to-transparent px-2 pb-1.5 pt-10 transition-opacity sm:px-4 sm:pb-3 sm:pt-14', controls ? 'opacity-100' : 'pointer-events-none opacity-0')}>
+      <div onPointerDown={poke} style={stretched ? SAFE_BOTTOM : undefined} className={cn('absolute inset-x-0 bottom-0 z-[6] bg-gradient-to-t from-black/85 via-black/40 to-transparent px-2 pb-1.5 pt-10 transition-opacity sm:px-4 sm:pb-3 sm:pt-14', controls ? 'opacity-100' : 'pointer-events-none opacity-0')}>
         <div
           className="group/seek relative mb-2 flex h-4 cursor-pointer touch-none items-center"
           onPointerDown={(e) => {
@@ -1180,11 +1183,16 @@ export function Player({ sources, subtitlesUrl, startAt, title, subtitle, autoPl
                 </div>
               ) : null}
             </div>
-            {document.pictureInPictureEnabled ? (
+            {!IOS_WEB_APP && (document.pictureInPictureEnabled || WEBKIT_PIP) ? (
               <ControlButton
                 label={t('player.pip')}
                 active={pip}
-                onClick={() => void (pip ? document.exitPictureInPicture() : videoRef.current?.requestPictureInPicture())?.catch(() => undefined)}
+                onClick={() => {
+                  const v = videoRef.current as WebkitVideo | null
+                  if (!v) return
+                  if (v.webkitSupportsPresentationMode?.('picture-in-picture')) v.webkitSetPresentationMode?.(pip ? 'inline' : 'picture-in-picture')
+                  else void (pip ? document.exitPictureInPicture() : v.requestPictureInPicture()).catch(() => undefined)
+                }}
                 icon={<RiPictureInPicture2Fill />}
               />
             ) : null}
@@ -1212,6 +1220,16 @@ function TouchButton({ label, onClick, icon, enabled, large }: { label: string; 
     </button>
   )
 }
+
+type WebkitVideo = HTMLVideoElement & {
+  webkitPresentationMode?: string
+  webkitSupportsPresentationMode?: (mode: string) => boolean
+  webkitSetPresentationMode?: (mode: string) => void
+}
+
+const WEBKIT_PIP = typeof HTMLVideoElement !== 'undefined' && 'webkitSetPresentationMode' in HTMLVideoElement.prototype
+
+const IOS_WEB_APP = typeof navigator !== 'undefined' && (navigator as Navigator & { standalone?: boolean }).standalone === true
 
 function ControlButton({ label, onClick, icon, active, badge, className }: { label: string; onClick: () => void; icon: ReactNode; active?: boolean; badge?: string; className?: string }) {
   return (

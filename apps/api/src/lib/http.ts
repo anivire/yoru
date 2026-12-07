@@ -63,6 +63,10 @@ export function cacheSet(key: string, value: unknown, ttlMs: number) {
     .run()
 }
 
+export function cacheExpire(...keys: string[]) {
+  for (const key of keys) db.update(httpCache).set({ expiresAt: 0 }).where(eq(httpCache.key, key)).run()
+}
+
 export function cachePurgeExpired() {
   db.delete(httpCache).where(lt(httpCache.expiresAt, Date.now() - KEEP_STALE_MS)).run()
   for (const [key, at] of failedAt) if (Date.now() - at > FAILURE_BACKOFF_MS) failedAt.delete(key)

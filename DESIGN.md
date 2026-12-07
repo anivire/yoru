@@ -133,7 +133,7 @@ Generic components come from [kata-ui](https://github.com/anivire/kata-ui) (`@an
 - `Card` with `CardHeader`, `CardTitle`, `CardDescription`, `CardContent`, `CardFooter`.
 - `Input`, `Textarea`, `Label`, `Field`, `Select`, `Switch`, `Segmented`, `StepSlider`.
 - `Popover`, `HoverCard`, `Dialog` + `DialogContent`, `Lightbox`, `DropdownMenu` (non-modal by default), `Tooltip`.
-- `EmptyState` with a mascot `mood`: `idle`, `happy`, `sleepy` (nothing here yet), `thinking` (no results), `error`.
+- `EmptyState` with a mascot `mood`: `idle`, `happy`, `sleepy` (nothing here yet), `error`.
 - `Skeleton`, `Progress`, `Spinner`, `Kbd`, `Code`, `Image` (fades in), `StarIcon`, `Mascot`, `Logo`, `LogoMark`.
 - `useSlidingIndicator` for tab-like groups with a moving highlight (`Segmented`, the profile tab menu).
 

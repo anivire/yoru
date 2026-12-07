@@ -714,6 +714,7 @@ export const registerSchema = z.object({
     .max(32)
     .regex(/^[a-zA-Z0-9_.-]+$/),
   password: z.string().min(8).max(256),
+  locale: z.enum(LOCALES).optional(),
 })
 
 export const confirmPasswordSchema = z.object({

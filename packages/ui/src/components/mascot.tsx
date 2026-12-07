@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react'
 import { cn } from '@anivire/kata-ui'
 
-export type MascotMood = 'idle' | 'happy' | 'sleepy' | 'thinking' | 'error'
+export type MascotMood = 'idle' | 'happy' | 'sleepy' | 'error'
 
 const BODY_FILL = 'var(--logo)'
 const INK = 'var(--logo-ink)'
@@ -18,16 +18,6 @@ function Ears({ droop }: { droop: boolean }) {
       <path d="M15 25L16.5 7.5L29 14Z" transform={droop ? 'translate(0 3) rotate(-18 21 22)' : undefined} />
       <path d="M49 25L47.5 7.5L35 14Z" transform={droop ? 'translate(0 3) rotate(18 43 22)' : undefined} />
     </g>
-  )
-}
-
-function Sparkle({ x, y, r, style }: { x: number; y: number; r: number; style?: CSSProperties }) {
-  return (
-    <path
-      d={`M${x} ${y - r}Q${x} ${y} ${x + r} ${y}Q${x} ${y} ${x} ${y + r}Q${x} ${y} ${x - r} ${y}Q${x} ${y} ${x} ${y - r}Z`}
-      fill={BODY_FILL}
-      style={style}
-    />
   )
 }
 
@@ -57,8 +47,6 @@ function Face({ mood }: { mood: MascotMood }) {
           <path d="M36 32Q40 37 44 32" />
         </g>
       )
-    case 'thinking':
-      return <PillEyes dx={1.8} dy={-2} height={10} />
     case 'error':
       return (
         <g fill="none" stroke={INK} strokeWidth={3.4} strokeLinecap="round">
@@ -73,26 +61,11 @@ function Face({ mood }: { mood: MascotMood }) {
 
 function Extras({ mood, animated }: { mood: MascotMood; animated: boolean }) {
   switch (mood) {
-    case 'happy':
-      return (
-        <>
-          <Sparkle x={57.5} y={15} r={4.5} style={twinkle(animated)} />
-          <Sparkle x={5.5} y={27} r={3} style={twinkle(animated, 0.9)} />
-        </>
-      )
     case 'sleepy':
       return (
         <g fill="none" stroke={BODY_FILL} strokeLinecap="round" strokeLinejoin="round">
-          <path d="M54 1.5H61L54 9H61" strokeWidth={2.6} style={twinkle(animated, 0.6)} />
-          <path d="M47.5 8H52L47.5 12.5H52" strokeWidth={2.2} style={twinkle(animated)} />
-        </g>
-      )
-    case 'thinking':
-      return (
-        <g fill={BODY_FILL}>
-          <circle cx={54.5} cy={19.5} r={1.8} style={twinkle(animated)} />
-          <circle cx={57.2} cy={13.4} r={2.4} style={twinkle(animated, 0.3)} />
-          <circle cx={59.2} cy={5.8} r={3.1} style={twinkle(animated, 0.6)} />
+          <path d="M54 -1.5H61L54 6H61" strokeWidth={2.6} style={twinkle(animated, 0.6)} />
+          <path d="M47.5 5H52L47.5 9.5H52" strokeWidth={2.2} style={twinkle(animated)} />
         </g>
       )
     default:
@@ -118,7 +91,6 @@ export function Mascot({
       height={`${size / 16}rem`}
       viewBox="0 0 64 64"
       className={cn('shrink-0 overflow-visible', className)}
-      style={animated && mood !== 'sleepy' ? { animation: 'kata-bob 3.2s ease-in-out infinite' } : undefined}
       aria-hidden
     >
       <g transform={SQUARE}>

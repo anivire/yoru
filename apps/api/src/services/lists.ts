@@ -83,7 +83,8 @@ function today() {
 
 export function saveEntry(userId: number, malId: number, input: ListEntryInput, total: number | null, aired: number | null = null): ListEntry {
   const existing = getEntry(userId, malId)
-  let progress = input.progress ?? existing?.progress ?? 0
+  const restart = input.progress === undefined && input.status === 'rewatching' && existing?.status !== 'rewatching'
+  let progress = input.progress ?? (restart ? 0 : existing?.progress ?? 0)
   if (total && progress > total) progress = total
   if (aired !== null && progress > aired) progress = Math.max(aired, existing?.progress ?? 0)
   let status = input.status
@@ -134,10 +135,7 @@ export function deleteEntry(userId: number, malId: number) {
 
 export function markWatched(userId: number, malId: number, episode: number, total: number | null) {
   const entry = getEntry(userId, malId)
-  if (entry?.status === 'completed') {
-    saveEntry(userId, malId, { status: 'rewatching', progress: episode }, total)
-    return
-  }
+  if (entry?.status === 'completed') return
   if (entry && entry.progress >= episode && entry.status !== 'planning') return
   const status: ListStatus = entry?.status === 'rewatching' ? 'rewatching' : 'watching'
   saveEntry(userId, malId, { status, progress: Math.max(episode, entry?.progress ?? 0) }, total)

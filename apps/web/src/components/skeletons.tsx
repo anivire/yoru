@@ -1,5 +1,5 @@
 import { Skeleton, cn } from '@yoru/ui'
-import { PosterGrid, Rail, UpcomingGrid } from './anime-cards'
+import { PosterGrid, Rail } from './anime-cards'
 
 export function TextLine({ className, bar }: { className?: string; bar?: string }) {
   return (
@@ -84,8 +84,8 @@ export function UpcomingCardSkeleton() {
 export function HomeSkeleton() {
   return (
     <>
-      <div className="page-frame page-top-double px-4 pb-12 sm:px-6">
-        <div className="mb-6 flex h-1 items-center">
+      <div className="page-frame px-4 pb-12 pt-4 sm:px-6 sm:pt-(--page-top,2rem)">
+        <div className="mb-4 flex h-8 items-center">
           <TextLine className="text-[0.9375rem]" bar="w-40" />
         </div>
         <div className="flex items-end gap-6">
@@ -118,15 +118,15 @@ export function HomeSkeleton() {
         </section>
         <section className="mt-10">
           <SectionTitleSkeleton hint icon />
-          <UpcomingGrid>
-            {Array.from({ length: 4 }, (_, i) => (
+          <Rail>
+            {Array.from({ length: 6 }, (_, i) => (
               <UpcomingCardSkeleton key={i} />
             ))}
-          </UpcomingGrid>
+          </Rail>
         </section>
         <section className="mt-10">
           <SectionTitleSkeleton icon />
-          <PosterGridSkeleton count={6} />
+          <PosterRailSkeleton />
         </section>
       </div>
     </>
@@ -136,8 +136,8 @@ export function HomeSkeleton() {
 export function AnimePageSkeleton({ single }: { single?: boolean }) {
   return (
     <>
-      <div className="page-frame page-top-double px-4 pb-10 sm:px-6">
-        <TextLine className="mb-6 text-[0.8125rem]" bar="w-64" />
+      <div className="page-frame px-4 pb-10 pt-4 sm:px-6 sm:pt-(--page-top,2rem)">
+        <TextLine className="mb-4 h-8 text-[0.8125rem]" bar="w-64" />
         <div className="flex flex-col items-center gap-5 sm:flex-row sm:items-start sm:gap-6">
           <div className="flex w-36 shrink-0 flex-col gap-3 sm:w-48">
             <Skeleton className="aspect-[2/3] w-full rounded-xl" />

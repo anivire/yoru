@@ -1,6 +1,6 @@
 import type { Episode } from '@yoru/shared'
-import { Badge, Image, Skeleton, cn } from '@yoru/ui'
-import { RiCheckFill, RiLayoutGridFill, RiListUnordered } from '@remixicon/react'
+import { Badge, Image, Skeleton, Tooltip, cn } from '@yoru/ui'
+import { RiCheckFill, RiLayoutGridFill, RiLayoutRight2Fill, RiListUnordered } from '@remixicon/react'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { readStorage, writeStorage } from '../lib/storage'
@@ -10,14 +10,16 @@ export function EpisodeList({
   current,
   loading,
   onSelect,
+  onHide,
 }: {
   episodes: Episode[]
   current: number
   loading: boolean
   onSelect: (n: number) => void
+  onHide: () => void
 }) {
   const { t } = useTranslation()
-  const [view, setView] = useState<'list' | 'grid'>(() => (readStorage('yoru:episodes-view') === 'grid' ? 'grid' : 'list'))
+  const [view, setView] = useState<'list' | 'grid'>(() => (readStorage('yoru:episodes-view') === 'list' ? 'list' : 'grid'))
   const activeRef = useRef<HTMLButtonElement>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -50,6 +52,11 @@ export function EpisodeList({
               {v === 'grid' ? <RiLayoutGridFill className="size-4" /> : <RiListUnordered className="size-4" />}
             </button>
           ))}
+          <Tooltip content={t('player.hideEpisodes')}>
+            <button type="button" onClick={onHide} aria-label={t('player.hideEpisodes')} className="cursor-pointer rounded-md p-1.5 text-subtle-foreground hover:text-foreground">
+              <RiLayoutRight2Fill className="size-4" />
+            </button>
+          </Tooltip>
         </div>
       </div>
       <div ref={scrollRef} className="-mr-2 min-h-0 flex-1 overflow-y-auto pr-2">

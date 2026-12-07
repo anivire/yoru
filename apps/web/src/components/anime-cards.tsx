@@ -97,6 +97,27 @@ export function EpisodeCount({ current, total, className }: { current: number | 
   )
 }
 
+const MAX_CELLS = 12
+const WINDOW_CELLS = 10
+
+export function EpisodeBar({ from, to, total }: { from: number; to: number; total: number | null }) {
+  const count = Math.max(total ?? 0, to)
+  const size = count > MAX_CELLS ? WINDOW_CELLS : count
+  const start = Math.min(Math.max(to - size + 1, 1), count - size + 1)
+  const rest = count - (start + size - 1)
+  return (
+    <div className="mx-0.5 flex items-center gap-1.5">
+      <div className="flex flex-1 gap-0.5">
+        {Array.from({ length: size }, (_, i) => {
+          const episode = start + i
+          return <div key={episode} className={cn('h-1 flex-1 rounded-full', episode < from ? 'bg-accent/35' : episode <= to ? 'bg-accent' : 'bg-field')} />
+        })}
+      </div>
+      {rest > 0 ? <span className="text-[0.6875rem] font-medium leading-none tabular-nums text-muted-foreground">+{rest}</span> : null}
+    </div>
+  )
+}
+
 export function AnimeCard({
   anime,
   progress,
@@ -302,13 +323,15 @@ export function PosterGrid({ children, className, fullRows = false }: { children
   const { ref, columns, width } = useGridColumns(fullRows || virtual)
   const shown = fullRows && columns > 0 && items.length > columns ? items.slice(0, items.length - (items.length % columns)) : items
   const columnsClass = stretch
-    ? 'grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] sm:grid-cols-[repeat(auto-fill,minmax(11rem,1fr))]'
+    ? 'grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] @lg:grid-cols-[repeat(auto-fill,minmax(11rem,1fr))]'
     : narrow
-      ? 'grid-cols-2 sm:grid-cols-3 md:grid-cols-4'
-      : 'grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6'
+      ? 'grid-cols-2 @lg:grid-cols-3 @[40rem]:grid-cols-4'
+      : 'grid-cols-2 @lg:grid-cols-3 @[40rem]:grid-cols-4 @4xl:grid-cols-5 @6xl:grid-cols-6'
   return (
-    <div ref={ref} className={cn('grid gap-x-4 gap-y-6', columnsClass, className)}>
-      {!virtual ? shown : columns > 0 ? <VirtualRows gridRef={ref} grid={cn('grid gap-x-4', columnsClass)} items={shown} columns={columns} columnWidth={width} /> : null}
+    <div className="@container">
+      <div ref={ref} className={cn('grid gap-x-4 gap-y-6', columnsClass, className)}>
+        {!virtual ? shown : columns > 0 ? <VirtualRows gridRef={ref} grid={cn('grid gap-x-4', columnsClass)} items={shown} columns={columns} columnWidth={width} /> : null}
+      </div>
     </div>
   )
 }
@@ -568,10 +591,4 @@ function RailArrow({ dir, visible, size, label, onClick }: { dir: 1 | -1; visibl
       <Icon />
     </button>
   )
-}
-
-export function UpcomingGrid({ children }: { children: ReactNode }) {
-  const { stretch, pageWidth } = useAppearance()
-  const narrow = pageWidth === '3xl' || pageWidth === '4xl'
-  return <div className={cn('grid gap-4', stretch ? 'grid-cols-[repeat(auto-fill,minmax(18rem,1fr))]' : narrow ? 'sm:grid-cols-2' : 'sm:grid-cols-2 lg:grid-cols-4')}>{children}</div>
 }

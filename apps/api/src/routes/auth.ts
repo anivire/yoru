@@ -60,15 +60,18 @@ export const authRoutes = new Hono<AppEnv>()
     if (taken) throw new HTTPException(409, { message: 'USERNAME_TAKEN' })
     const passwordHash = await hashPassword(input.password)
     const user = db.transaction((tx) => {
+      if (tx.select({ id: users.id }).from(users).where(eq(users.username, input.username)).get()) throw new HTTPException(409, { message: 'USERNAME_TAKEN' })
       const created = tx
         .insert(users)
-        .values({ username: input.username, passwordHash, role: invite.role, invitedBy: invite.createdBy, inviteId: invite.id, createdAt: now() })
+        .values({ username: input.username, passwordHash, locale: input.locale, role: invite.role, invitedBy: invite.createdBy, inviteId: invite.id, createdAt: now() })
         .returning()
         .get()
-      tx.update(invites)
+      const claimed = tx
+        .update(invites)
         .set(invite.multiUse ? { uses: sql`${invites.uses} + 1` } : { usedAt: now(), usedBy: created.id, uses: 1 })
-        .where(eq(invites.id, invite.id))
-        .run()
+        .where(invite.multiUse ? eq(invites.id, invite.id) : and(eq(invites.id, invite.id), isNull(invites.usedAt)))
+        .run().changes
+      if (!claimed) throw new HTTPException(400, { message: 'INVITE_INVALID' })
       return created
     })
     if (invite.createdBy) notify({ userId: invite.createdBy, actorId: user.id, type: 'invite_accepted' })

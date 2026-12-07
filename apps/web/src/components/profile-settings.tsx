@@ -301,11 +301,15 @@ function BlockedUsers() {
   )
 }
 
-export function ProfileTab() {
+export function ProfileEditor() {
   const profile = useQuery({ queryKey: ['my-profile'], queryFn: api.myProfile })
+  return profile.data ? <ProfileForm key={`${profile.data.displayName}|${profile.data.bio}`} initial={profile.data} /> : <Skeleton className="h-64 rounded-xl" />
+}
+
+export function ProfileTab() {
   return (
     <>
-      {profile.data ? <ProfileForm key={`${profile.data.displayName}|${profile.data.bio}`} initial={profile.data} /> : <Skeleton className="h-64 rounded-xl" />}
+      <ProfileEditor />
       <BlockedUsers />
     </>
   )

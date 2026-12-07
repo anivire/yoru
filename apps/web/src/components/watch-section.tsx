@@ -1,7 +1,7 @@
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { type AnimeDetails, type Episode, type ListEntry, type RoomMedia, STREAM_KINDS, type StreamKind, type VideoEpisodes } from '@yoru/shared'
 import { Button, Mascot, Select, Spinner, StarIcon, Tooltip, cn } from '@yoru/ui'
-import { RiClosedCaptioningFill, RiMicFill, RiPlayCircleFill, RiSettings3Fill, RiVolumeUpFill } from '@remixicon/react'
+import { RiClosedCaptioningFill, RiMicFill, RiLayoutRight2Fill, RiPlayCircleFill, RiSettings3Fill, RiVolumeUpFill } from '@remixicon/react'
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router'
@@ -54,7 +54,7 @@ function authorKey(malId: number, kind: StreamKind) {
   return `yoru:author:${malId}:${kind}`
 }
 
-function PlayerMessage({ children, mood = 'thinking', action }: { children?: ReactNode; mood?: 'thinking' | 'error' | 'sleepy'; action?: ReactNode }) {
+function PlayerMessage({ children, mood = 'idle', action }: { children?: ReactNode; mood?: 'idle' | 'error' | 'sleepy'; action?: ReactNode }) {
   return (
     <div className="grid aspect-video w-full place-items-center rounded-xl bg-inset p-6">
       <div className="flex max-w-sm flex-col items-center gap-3 text-center text-sm text-muted-foreground">
@@ -81,6 +81,11 @@ export function WatchSection({ anime, entry, room }: { anime: AnimeDetails; entr
   const [params, setParams] = useSearchParams()
   const { defaultKind, preferredAuthors, setPreferredAuthors, pageWidth, autoNext, watchedAt } = useAppearance()
   const single = anime.episodes === 1
+  const [listHidden, setListHidden] = useState(() => readStorage('yoru:episodes-hidden') === '1')
+  const toggleList = (hidden: boolean) => {
+    setListHidden(hidden)
+    writeStorage('yoru:episodes-hidden', hidden ? '1' : '0')
+  }
   const side = pageWidth !== '3xl' && pageWidth !== '4xl'
   const paramEpisode = Number(params.get('episode')) || null
 
@@ -153,11 +158,16 @@ export function WatchSection({ anime, entry, room }: { anime: AnimeDetails; entr
     [params, setParams],
   )
 
-  const translations = useQuery({
-    queryKey: ['translations', malId, source, episode, kind],
-    queryFn: () => api.translations(malId, source!, episode!, kind),
-    enabled: Boolean(source && episode && available),
+  const canLoad = Boolean(source && episode && available)
+  const queriedKinds = kinds.includes(kind) ? kinds : [kind]
+  const byKind = useQueries({
+    queries: queriedKinds.map((k) => ({
+      queryKey: ['translations', malId, source, episode, k],
+      queryFn: () => api.translations(malId, source!, episode!, k),
+      enabled: canLoad,
+    })),
   })
+  const translations = byKind[queriedKinds.indexOf(kind)]!
 
   const inRoom = Boolean(room)
   const playerColumnRef = useRef<HTMLDivElement>(null)
@@ -230,7 +240,7 @@ export function WatchSection({ anime, entry, room }: { anime: AnimeDetails; entr
     [malId, episode, client, watchedAt],
   )
 
-  const startAt = current?.position && current.duration && current.position / current.duration < 0.9 ? current.position : 0
+  const startAt = current?.position && current.duration && current.position / current.duration < watchedAt - 0.001 ? current.position : 0
   const streamError = stream.error instanceof ApiError ? stream.error : null
   const tokenProblem = streamError?.message === 'ANIME365_TOKEN_MISSING' || streamError?.message === 'ANIME365_TOKEN_INVALID'
 
@@ -293,7 +303,7 @@ export function WatchSection({ anime, entry, room }: { anime: AnimeDetails; entr
     body = <PlayerMessage mood="sleepy">{t('player.notAvailable', { provider: providerName })}</PlayerMessage>
   } else if (translations.isPending || (translationId && stream.isPending)) {
     body = (
-      <PlayerMessage mood="thinking">
+      <PlayerMessage>
         <Spinner />
       </PlayerMessage>
     )
@@ -347,14 +357,14 @@ export function WatchSection({ anime, entry, room }: { anime: AnimeDetails; entr
 
   if (room && !room.media) {
     body = (
-      <PlayerMessage mood="thinking">
+      <PlayerMessage>
         <Spinner />
       </PlayerMessage>
     )
   }
 
   return (
-    <section id="watch" className="min-w-0 scroll-mt-20">
+    <section id="watch" className="@container min-w-0 scroll-mt-20">
       <div
         className={cn(
           'mb-3 grid min-w-0 gap-2',
@@ -388,7 +398,20 @@ export function WatchSection({ anime, entry, room }: { anime: AnimeDetails; entr
             setParam({ kind: v })
             shareMedia({ kind: parseKind(v) ?? kind, author: null })
           }}
-          options={kinds.map((k) => ({ value: k, label: t(`player.${k}`) }))}
+          options={kinds.map((k) => {
+            const query = byKind[queriedKinds.indexOf(k)]
+            const count = query?.data?.length
+            return {
+              value: k,
+              label: t(`player.${k}`),
+              hint: !canLoad ? undefined : count !== undefined ? (count ? t('player.variants', { count }) : <span className="text-danger">{t('player.noVariants')}</span>) : query?.isError ? '—' : (
+                <span className="inline-flex items-center gap-1.5">
+                  <Spinner className="size-3" />
+                  {t('common.loading')}
+                </span>
+              ),
+            }
+          })}
         />
         <div className={cn('col-span-full flex min-w-0 gap-2', side ? 'max-sm:order-1' : 'order-1')}>
           <Select
@@ -428,19 +451,26 @@ export function WatchSection({ anime, entry, room }: { anime: AnimeDetails; entr
         </div>
         <div className={cn('flex justify-end gap-2', side && 'sm:ml-auto')}>
           {provider?.manualMatch ? <MatchDialog malId={malId} match={match.data} defaultQuery={anime.title} /> : null}
+          {listHidden && !single ? (
+            <Tooltip content={t('player.showEpisodes')}>
+              <Button variant="secondary" size="icon" aria-label={t('player.showEpisodes')} onClick={() => toggleList(false)} className="size-10 shrink-0 rounded-xl bg-foreground/[0.05] hover:bg-foreground/[0.08]">
+                <RiLayoutRight2Fill />
+              </Button>
+            </Tooltip>
+          ) : null}
         </div>
       </div>
-      <div className={cn('grid gap-5', side && !single && 'desk:grid-cols-[minmax(0,1fr)_22rem]')}>
+      <div className={cn('grid gap-5', side && !single && !listHidden && 'desk:grid-cols-[minmax(0,1fr)_22rem]')}>
         <div ref={playerColumnRef} className="min-w-0">
           <div data-player-frame className="[&:fullscreen]:grid [&:fullscreen]:place-items-center [&:fullscreen]:bg-black">
             {body}
           </div>
           {room ? <RoomDebug room={room} container={playerColumnRef} /> : null}
         </div>
-        {single ? null : (
+        {single || listHidden ? null : (
           <div className={cn(side && 'desk:relative')}>
             <div className={cn('flex max-h-[26rem] flex-col', side && 'desk:absolute desk:inset-0 desk:max-h-none')}>
-              <EpisodeList episodes={list} current={episode ?? 0} loading={episodes.isPending} onSelect={goTo} />
+              <EpisodeList episodes={list} current={episode ?? 0} loading={episodes.isPending} onSelect={goTo} onHide={() => toggleList(true)} />
             </div>
           </div>
         )}
