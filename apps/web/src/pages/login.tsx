@@ -6,6 +6,7 @@ import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router'
 import { Footer } from '../components/footer'
 import { api } from '../lib/api'
 import { errorMessage, keys, useMe } from '../lib/queries'
+import { writeStorage } from '../lib/storage'
 import { useDocumentTitle } from '../lib/title'
 
 export function AuthLayout({ tagline, title, subtitle, children }: { tagline?: ReactNode; title?: ReactNode; subtitle?: ReactNode; children: ReactNode }) {
@@ -81,7 +82,8 @@ export function InviteForm({ code, role }: { code: string; role: string | null }
     mutationFn: () => api.register(code, username, password),
     onSuccess: (user) => {
       client.setQueryData(keys.me, user)
-      navigate('/', { replace: true })
+      writeStorage(`yoru:welcome:${user.id}`, '1')
+      navigate('/welcome', { replace: true })
     },
   })
   return (

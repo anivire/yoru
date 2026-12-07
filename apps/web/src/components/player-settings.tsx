@@ -41,9 +41,36 @@ function SortableAuthor({ author, index, onRemove }: { author: string; index: nu
   )
 }
 
+export function KindPicker() {
+  const { t } = useTranslation()
+  const { defaultKind, setDefaultKind } = useAppearance()
+  return (
+    <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+      {STREAM_KINDS.map((kind) => {
+        const Icon = KIND_ICONS[kind]
+        const active = kind === defaultKind
+        return (
+          <button
+            key={kind}
+            type="button"
+            onClick={() => setDefaultKind(kind)}
+            className={cn(
+              'flex cursor-pointer items-center gap-3 rounded-xl px-4 py-3 text-left text-sm font-medium transition-colors',
+              active ? 'bg-accent-soft text-accent' : 'bg-surface text-foreground hover:bg-field-hover',
+            )}
+          >
+            <Icon className="size-4 shrink-0" />
+            {t(`player.${kind}`)}
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
 export function PlayerTab() {
   const { t } = useTranslation()
-  const { defaultKind, setDefaultKind, preferredAuthors, setPreferredAuthors, iosFullscreen, setIosFullscreen, skipButton, setSkipButton, autoNext, setAutoNext, watchedAt, setWatchedAt } = useAppearance()
+  const { defaultKind, preferredAuthors, setPreferredAuthors, iosFullscreen, setIosFullscreen, skipButton, setSkipButton, autoNext, setAutoNext, watchedAt, setWatchedAt } = useAppearance()
   const [draft, setDraft] = useState('')
   const [picked, setPicked] = useState<FavoriteGroup>(defaultKind)
   const groups: FavoriteGroup[] = preferredAuthors.any?.length ? [...STREAM_KINDS, 'any'] : [...STREAM_KINDS]
@@ -76,26 +103,7 @@ export function PlayerTab() {
   return (
     <>
       <Block title={t('settings.playerPrefs.kind')} description={t('settings.playerPrefs.kindHint')}>
-        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-          {STREAM_KINDS.map((kind) => {
-            const Icon = KIND_ICONS[kind]
-            const active = kind === defaultKind
-            return (
-              <button
-                key={kind}
-                type="button"
-                onClick={() => setDefaultKind(kind)}
-                className={cn(
-                  'flex cursor-pointer items-center gap-3 rounded-xl px-4 py-3 text-left text-sm font-medium transition-colors',
-                  active ? 'bg-accent-soft text-accent' : 'bg-surface text-foreground hover:bg-field-hover',
-                )}
-              >
-                <Icon className="size-4 shrink-0" />
-                {t(`player.${kind}`)}
-              </button>
-            )
-          })}
-        </div>
+        <KindPicker />
       </Block>
       <Block title={t('settings.playerPrefs.authors')} description={t('settings.playerPrefs.authorsHint')}>
         <Card className="flex flex-col gap-3 p-4">

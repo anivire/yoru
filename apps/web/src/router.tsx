@@ -57,7 +57,7 @@ function RouteError() {
   )
 }
 
-function RequireAuth() {
+function RequireAuth({ bare = false }: { bare?: boolean }) {
   const { data: user, isPending } = useMe()
   const location = useLocation()
   useEffect(() => {
@@ -65,6 +65,7 @@ function RequireAuth() {
   }, [user?.locale])
   if (isPending) return <Splash />
   if (!user) return <Navigate to={`/login?next=${encodeURIComponent(location.pathname + location.search)}`} replace />
+  if (bare) return <Outlet />
   return (
     <AppShell>
       <Outlet />
@@ -95,6 +96,7 @@ export const router = createBrowserRouter([
       { path: '/login', element: <LoginPage /> },
       { path: '/invite/:code', lazy: page(() => import('./pages/invite'), 'InvitePage') },
       { path: '/share/:token', lazy: page(() => import('./pages/shared-list'), 'SharedListPage') },
+      { element: <RequireAuth bare />, children: [{ path: '/welcome', lazy: page(() => import('./pages/welcome'), 'WelcomePage') }] },
       {
         element: <RequireAuth />,
         children: [

@@ -219,7 +219,7 @@ export const api = {
   clearNotifications: () => request<{ ok: true }>('DELETE', '/notifications'),
 
   importStatus: () => get<ImportStatus>('/import/status'),
-  importStartUrl: (provider: string) => `/api/import/${provider}/start`,
+  importStartUrl: (provider: string, back?: 'welcome') => `/api/import/${provider}/start${back ? `?back=${back}` : ''}`,
   importSeanime: (file: File) => {
     const form = new FormData()
     form.append('file', file)

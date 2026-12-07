@@ -813,6 +813,23 @@ export const en: Messages = {
     sub: 'subtitles',
     voice: 'voice-over',
   },
+  welcome: {
+    title: 'Welcome',
+    back: 'Back',
+    next: 'Next',
+    finish: 'Start using yoru',
+    skip: 'Skip setup',
+    intro: { title: 'Hi, {{name}}!', hint: 'Let’s set yoru up for you in a couple of minutes. You can skip any step and change everything later in settings.' },
+    labels: { language: 'Language', look: 'Theme', navigation: 'Menu', player: 'Player', profile: 'Profile', import: 'Import' },
+    steps: {
+      language: { title: 'Language', hint: 'Which language to use for the interface and for anime titles.' },
+      look: { title: 'Look and feel', hint: 'Light or dark theme and an accent colour. Changes apply right away.' },
+      navigation: { title: 'Navigation', hint: 'Where the menu sits and which sections it shows.' },
+      player: { title: 'Player', hint: 'What to play by default when you open an episode.' },
+      profile: { title: 'Profile', hint: 'Your name, avatar and a few words about you. Friends will see them. Remember to save.' },
+      import: { title: 'Import your lists', hint: 'Bring your lists over from another service so you don’t have to fill them in again.' },
+    },
+  },
   settings: {
     danger: {
       title: 'Danger zone',

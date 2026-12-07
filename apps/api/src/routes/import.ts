@@ -1,10 +1,11 @@
 import { desc, eq, sql } from 'drizzle-orm'
-import { Hono } from 'hono'
+import { type Context, Hono } from 'hono'
+import { deleteCookie, getCookie, setCookie } from 'hono/cookie'
 import { bodyLimit } from 'hono/body-limit'
 import { IMPORT_PROVIDERS, type ImportProvider, type ImportSource, type ImportStatus } from '@yoru/shared'
 import { db } from '../db/client'
 import { imports, watchProgress } from '../db/schema'
-import { env } from '../env'
+import { env, secureCookies } from '../env'
 import { type AppEnv, requireAuth } from '../lib/auth'
 import { badRequest } from '../lib/http'
 import { applyImport, consumeState, createAuthorizeUrl, fetchProviderList, providerEnabled } from '../services/importers'
@@ -21,8 +22,12 @@ function providerParam(value: string): ImportProvider {
 
 const running = new Map<number, { provider: ImportProvider; failed: boolean }>()
 
-function backTo(params: Record<string, string>) {
-  return `${env.appUrl}/settings/import?${new URLSearchParams(params)}`
+const BACK_COOKIE = 'yoru_import_back'
+
+function backTo(c: Context, params: Record<string, string>) {
+  const welcome = getCookie(c, BACK_COOKIE) === 'welcome'
+  deleteCookie(c, BACK_COOKIE, { path: '/api/import' })
+  return welcome ? `${env.appUrl}/welcome?${new URLSearchParams({ step: 'import', ...params })}` : `${env.appUrl}/settings/import?${new URLSearchParams(params)}`
 }
 
 export const importRoutes = new Hono<AppEnv>()
@@ -81,17 +86,19 @@ export const importRoutes = new Hono<AppEnv>()
   .get('/:provider/start', (c) => {
     const provider = providerParam(c.req.param('provider'))
     if (!providerEnabled(provider)) badRequest('PROVIDER_NOT_CONFIGURED')
+    if (c.req.query('back') === 'welcome') setCookie(c, BACK_COOKIE, 'welcome', { httpOnly: true, sameSite: 'Lax', secure: secureCookies, path: '/api/import', maxAge: 1800 })
+    else deleteCookie(c, BACK_COOKIE, { path: '/api/import' })
     return c.redirect(createAuthorizeUrl(c.get('user').id, provider))
   })
   .get('/:provider/callback', async (c) => {
     const provider = providerParam(c.req.param('provider'))
     const code = c.req.query('code')
     const state = c.req.query('state') ?? ''
-    if (!code) return c.redirect(backTo({ provider, error: c.req.query('error') ?? 'denied' }))
+    if (!code) return c.redirect(backTo(c, { provider, error: c.req.query('error') ?? 'denied' }))
     const saved = consumeState(provider, state)
-    if (!saved || saved.userId !== c.get('user').id) return c.redirect(backTo({ provider, error: 'state' }))
+    if (!saved || saved.userId !== c.get('user').id) return c.redirect(backTo(c, { provider, error: 'state' }))
     const userId = saved.userId
-    if (running.get(userId)?.failed === false) return c.redirect(backTo({ provider, started: '1' }))
+    if (running.get(userId)?.failed === false) return c.redirect(backTo(c, { provider, started: '1' }))
     running.set(userId, { provider, failed: false })
     fetchProviderList(provider, code, saved.codeVerifier)
       .then((items) => {
@@ -102,5 +109,5 @@ export const importRoutes = new Hono<AppEnv>()
         console.warn(`[import:${provider}]`, error.message)
         running.set(userId, { provider, failed: true })
       })
-    return c.redirect(backTo({ provider, started: '1' }))
+    return c.redirect(backTo(c, { provider, started: '1' }))
   })
