@@ -1,7 +1,7 @@
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { type AnimeDetails, type Episode, type ListEntry, type RoomMedia, STREAM_KINDS, type StreamKind, type VideoEpisodes } from '@yoru/shared'
 import { Button, Mascot, Select, Spinner, StarIcon, Tooltip, cn } from '@yoru/ui'
-import { RiClosedCaptioningFill, RiMicFill, RiPlayCircleFill, RiPlayListFill, RiSettings3Fill, RiVolumeUpFill } from '@remixicon/react'
+import { RiClosedCaptioningFill, RiMicFill, RiLayoutRight2Fill, RiPlayCircleFill, RiSettings3Fill, RiVolumeUpFill } from '@remixicon/react'
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router'
@@ -82,6 +82,10 @@ export function WatchSection({ anime, entry, room }: { anime: AnimeDetails; entr
   const { defaultKind, preferredAuthors, setPreferredAuthors, pageWidth, autoNext, watchedAt } = useAppearance()
   const single = anime.episodes === 1
   const [listHidden, setListHidden] = useState(() => readStorage('yoru:episodes-hidden') === '1')
+  const toggleList = (hidden: boolean) => {
+    setListHidden(hidden)
+    writeStorage('yoru:episodes-hidden', hidden ? '1' : '0')
+  }
   const side = pageWidth !== '3xl' && pageWidth !== '4xl'
   const paramEpisode = Number(params.get('episode')) || null
 
@@ -447,21 +451,13 @@ export function WatchSection({ anime, entry, room }: { anime: AnimeDetails; entr
         </div>
         <div className={cn('flex justify-end gap-2', side && 'sm:ml-auto')}>
           {provider?.manualMatch ? <MatchDialog malId={malId} match={match.data} defaultQuery={anime.title} /> : null}
-          {single ? null : (
-            <Button
-              variant="ghost"
-              aria-label={t(listHidden ? 'player.showEpisodes' : 'player.hideEpisodes')}
-              title={t(listHidden ? 'player.showEpisodes' : 'player.hideEpisodes')}
-              onClick={() => {
-                setListHidden(!listHidden)
-                writeStorage('yoru:episodes-hidden', listHidden ? '0' : '1')
-              }}
-              className="h-10 w-10 rounded-xl bg-foreground/[0.05] px-0 @min-[60rem]:w-auto @min-[60rem]:bg-transparent @min-[60rem]:px-3.5"
-            >
-              <RiPlayListFill />
-              <span className="hidden @min-[60rem]:inline">{t(listHidden ? 'player.showEpisodes' : 'player.hideEpisodes')}</span>
-            </Button>
-          )}
+          {listHidden && !single ? (
+            <Tooltip content={t('player.showEpisodes')}>
+              <Button variant="secondary" size="icon" aria-label={t('player.showEpisodes')} onClick={() => toggleList(false)} className="size-10 shrink-0 rounded-xl bg-foreground/[0.05] hover:bg-foreground/[0.08]">
+                <RiLayoutRight2Fill />
+              </Button>
+            </Tooltip>
+          ) : null}
         </div>
       </div>
       <div className={cn('grid gap-5', side && !single && !listHidden && 'desk:grid-cols-[minmax(0,1fr)_22rem]')}>
@@ -474,7 +470,7 @@ export function WatchSection({ anime, entry, room }: { anime: AnimeDetails; entr
         {single || listHidden ? null : (
           <div className={cn(side && 'desk:relative')}>
             <div className={cn('flex max-h-[26rem] flex-col', side && 'desk:absolute desk:inset-0 desk:max-h-none')}>
-              <EpisodeList episodes={list} current={episode ?? 0} loading={episodes.isPending} onSelect={goTo} />
+              <EpisodeList episodes={list} current={episode ?? 0} loading={episodes.isPending} onSelect={goTo} onHide={() => toggleList(true)} />
             </div>
           </div>
         )}
