@@ -230,13 +230,13 @@ export function AnimeCard({
           ) : (
             <span className="truncate">{[typeLabel(anime.type), seasonLabel(anime)].filter(Boolean).join(' · ')}</span>
           )}
-          {status ? <StatusText status={status} /> : null}
+          {status && href ? <StatusText status={status} /> : null}
         </div>
       </div>
       </CardLink>
       {href ? null : (
         <div className="pointer-events-none absolute inset-x-0 top-0 aspect-[2/3]">
-          <QuickEdit malId={anime.malId} className="pointer-events-auto absolute bottom-2.5 right-2.5 [@media(hover:none)]:bottom-6" />
+          <QuickEdit malId={anime.malId} status={status} className="pointer-events-auto absolute bottom-2.5 right-2.5 [@media(hover:none)]:bottom-6" />
         </div>
       )}
     </div>
