@@ -299,7 +299,7 @@ export function WatchSection({ anime, entry, room }: { anime: AnimeDetails; entr
   } else if (!sourceEpisodes.matched) {
     body = <PlayerMessage>{t('player.noMatch', { provider: providerName })}</PlayerMessage>
   } else if (!episode) {
-    body = <PlayerMessage mood="sleepy">{anime.status === 'upcoming' ? t('player.notReleased') : t('player.noEpisodes', { provider: providerName })}</PlayerMessage>
+    body = <PlayerMessage mood="sleepy">{t('player.noEpisodes', { provider: providerName })}</PlayerMessage>
   } else if (!available) {
     body = <PlayerMessage mood="sleepy">{t('player.notAvailable', { provider: providerName })}</PlayerMessage>
   } else if (translations.isPending || (translationId && stream.isPending)) {

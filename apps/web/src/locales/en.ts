@@ -668,7 +668,6 @@ export const en: Messages = {
     matched: 'Matched: {{title}}',
     noTranslations: 'No translations of this kind for this episode',
     notAvailable: 'This episode is not on {{provider}} yet',
-    notReleased: 'This anime has not aired yet. Episodes will show up here after the premiere',
     noEpisodes: 'No episodes on {{provider}} yet',
     tokenMissing: 'Anime365 token is not set. Add it in settings.',
     tokenInvalid: 'Anime365 token is invalid or the subscription is inactive',
