@@ -9,6 +9,7 @@ import { AnimeCard, PosterGrid } from '../components/anime-cards'
 import { PosterGridSkeleton } from '../components/skeletons'
 import { Page, PageHeader } from '../components/app-shell'
 import { api } from '../lib/api'
+import { keys } from '../lib/queries'
 import { useDocumentTitle } from '../lib/title'
 
 const ANY = '__any'
@@ -71,6 +72,7 @@ export function SearchPage() {
     getNextPageParam: (last) => (last.pagination.hasNextPage ? last.pagination.page + 1 : undefined),
   })
 
+  const statuses = useQuery({ queryKey: keys.listStatuses, queryFn: api.listStatuses, staleTime: 60_000 }).data
   const items = [...new Map((results.data?.pages.flatMap((p) => p.items) ?? []).map((a) => [a.malId, a])).values()]
   const filtered = Object.values(filters).some(Boolean)
   const features: readonly SearchFeature[] = results.data?.pages[0]?.features ?? SEARCH_FEATURES
@@ -170,7 +172,7 @@ export function SearchPage() {
         <>
           <PosterGrid fullRows={results.hasNextPage}>
             {items.map((a) => (
-              <AnimeCard key={a.malId} anime={a} />
+              <AnimeCard key={a.malId} anime={a} status={statuses?.[a.malId]} />
             ))}
           </PosterGrid>
           {results.hasNextPage ? (
