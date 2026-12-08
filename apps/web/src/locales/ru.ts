@@ -666,6 +666,8 @@ export const ru = {
     matched: 'Сопоставлено: {{title}}',
     noTranslations: 'Для этой серии нет переводов этого типа',
     notAvailable: 'Серия ещё не вышла на {{provider}}',
+    notReleased: 'Аниме ещё не вышло. Серии появятся здесь после премьеры',
+    noEpisodes: 'На {{provider}} пока нет серий',
     tokenMissing: 'Не задан токен Anime365. Укажите его в настройках.',
     tokenInvalid: 'Токен Anime365 недействителен или подписка неактивна',
     noSources: 'Anime365 не вернул ссылок на видео',

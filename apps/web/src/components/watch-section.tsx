@@ -145,6 +145,7 @@ export function WatchSection({ anime, entry, room }: { anime: AnimeDetails; entr
   const episode = paramEpisode ?? (pinned?.malId === malId ? pinned.episode : derived)
   const current = list.find((e) => e.number === episode)
   const available = Boolean(current?.available)
+  const noList = single || (episodes.isSuccess && !list.length)
 
   const setParam = useCallback(
     (patch: Record<string, string | null>) => {
@@ -298,7 +299,7 @@ export function WatchSection({ anime, entry, room }: { anime: AnimeDetails; entr
   } else if (!sourceEpisodes.matched) {
     body = <PlayerMessage>{t('player.noMatch', { provider: providerName })}</PlayerMessage>
   } else if (!episode) {
-    body = <PlayerMessage mood="sleepy" />
+    body = <PlayerMessage mood="sleepy">{anime.status === 'upcoming' ? t('player.notReleased') : t('player.noEpisodes', { provider: providerName })}</PlayerMessage>
   } else if (!available) {
     body = <PlayerMessage mood="sleepy">{t('player.notAvailable', { provider: providerName })}</PlayerMessage>
   } else if (translations.isPending || (translationId && stream.isPending)) {
@@ -451,7 +452,7 @@ export function WatchSection({ anime, entry, room }: { anime: AnimeDetails; entr
         </div>
         <div className={cn('flex justify-end gap-2', side && 'sm:ml-auto')}>
           {provider?.manualMatch ? <MatchDialog malId={malId} match={match.data} defaultQuery={anime.title} /> : null}
-          {listHidden && !single ? (
+          {listHidden && !noList ? (
             <Tooltip content={t('player.showEpisodes')}>
               <Button variant="secondary" size="icon" aria-label={t('player.showEpisodes')} onClick={() => toggleList(false)} className="size-10 shrink-0 rounded-xl bg-foreground/[0.05] hover:bg-foreground/[0.08]">
                 <RiLayoutRight2Fill />
@@ -460,14 +461,14 @@ export function WatchSection({ anime, entry, room }: { anime: AnimeDetails; entr
           ) : null}
         </div>
       </div>
-      <div className={cn('grid gap-5', side && !single && !listHidden && 'desk:grid-cols-[minmax(0,1fr)_22rem]')}>
+      <div className={cn('grid gap-5', side && !noList && !listHidden && 'desk:grid-cols-[minmax(0,1fr)_22rem]')}>
         <div ref={playerColumnRef} className="min-w-0">
           <div data-player-frame className="[&:fullscreen]:grid [&:fullscreen]:place-items-center [&:fullscreen]:bg-black">
             {body}
           </div>
           {room ? <RoomDebug room={room} container={playerColumnRef} /> : null}
         </div>
-        {single || listHidden ? null : (
+        {noList || listHidden ? null : (
           <div className={cn(side && 'desk:relative')}>
             <div className={cn('flex max-h-[26rem] flex-col', side && 'desk:absolute desk:inset-0 desk:max-h-none')}>
               <EpisodeList episodes={list} current={episode ?? 0} loading={episodes.isPending} onSelect={goTo} onHide={() => toggleList(true)} />
