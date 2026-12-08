@@ -1,6 +1,6 @@
 import type { AnimeSummary, ContinueItem, ListStatus, UpcomingItem } from '@yoru/shared'
 import { Badge, Image, Progress, StarIcon, Tooltip, cn } from '@yoru/ui'
-import { RiArrowLeftSLine, RiArrowRightSLine, RiCloseLine, RiPlayLargeFill, RiRepeatFill, RiTimeFill } from '@remixicon/react'
+import { RiArrowLeftSLine, RiBroadcastFill, RiArrowRightSLine, RiCloseLine, RiPlayLargeFill, RiRepeatFill, RiTimeFill } from '@remixicon/react'
 import { useWindowVirtualizer } from '@tanstack/react-virtual'
 import { Children, type CSSProperties, type ReactNode, type RefObject, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -9,7 +9,7 @@ import { useAppearance } from '../lib/appearance'
 import { QuickEdit } from './quick-edit'
 import { TLink } from './transition-link'
 import { AnimeTitle, animePath } from '../lib/anime-title'
-import { StatusText } from '../lib/list-status'
+import { STATUS_META, TONE_SOLID } from '../lib/list-status'
 import { FriendStack, useFriendsOn } from './friend-titles'
 
 export function Poster({ src, alt, className }: { src: string | null; alt: string; className?: string }) {
@@ -118,6 +118,20 @@ export function EpisodeBar({ from, to, total }: { from: number; to: number; tota
   )
 }
 
+const CHIP_SIZE = 'h-6 text-[0.6875rem]'
+const CHIP = 'mb-1 mr-1 inline-flex h-6 max-w-full items-center gap-1 rounded-full px-2 align-top text-[0.6875rem] font-semibold'
+
+function StatusChip({ status }: { status: ListStatus }) {
+  const { t } = useTranslation()
+  const { icon: Icon, tone } = STATUS_META[status]
+  return (
+    <span className={cn(CHIP, 'min-w-0', TONE_SOLID[tone])}>
+      <Icon className="size-3 shrink-0" />
+      <span className="truncate">{t(`status.${status}`)}</span>
+    </span>
+  )
+}
+
 export function AnimeCard({
   anime,
   progress,
@@ -190,28 +204,33 @@ export function AnimeCard({
             </div>
           </div>
         ) : null}
-        <div className="absolute inset-x-2 top-2.5 flex items-start justify-between gap-1">
-          <div className="flex flex-wrap gap-1">
-            {tag}
-            {tag ? null : rewatches ? (
-              <Badge size="sm" variant="solid" className="gap-1 bg-black/65 text-white tabular-nums" title={t('anime.rewatchedTimes', { count: rewatches })}>
-                <RiRepeatFill className="size-3" />
-                {rewatches}
-              </Badge>
-            ) : null}
-            {anime.airing && !tag ? (
-              <Badge size="sm" variant="solid" className="bg-black/65 text-white">
-                <span className="size-1.5 rounded-full bg-success" />
-                {t('airing.airing')}
-              </Badge>
-            ) : null}
+        <div className="absolute left-2 right-1 top-2.5 leading-none">
+          <div className="float-right mr-1">
+            {badge ??
+              (userScore ? (
+                <Score value={userScore} colored={coloredScore} title={t('anime.yourScore')} className={CHIP_SIZE} />
+              ) : anime.score ? (
+                <Score value={anime.score} className={CHIP_SIZE} />
+              ) : null)}
           </div>
-          {badge ??
-            (userScore ? (
-              <Score value={userScore} colored={coloredScore} title={t('anime.yourScore')} className="shrink-0" />
-            ) : anime.score ? (
-              <Score value={anime.score} className="shrink-0" />
-            ) : null)}
+          {tag}
+          {anime.airing && !tag ? (
+            <span className={cn(CHIP, 'bg-success text-white')}>
+              <RiBroadcastFill className="size-3 shrink-0" />
+              {t('airing.airing')}
+            </span>
+          ) : null}
+          {status ? (
+            <div className="flex overflow-hidden">
+              <StatusChip status={status} />
+            </div>
+          ) : null}
+          {tag ? null : rewatches ? (
+            <span className={cn(CHIP, 'bg-black/65 text-white tabular-nums')} title={t('anime.rewatchedTimes', { count: rewatches })}>
+              <RiRepeatFill className="size-3" />
+              {rewatches}
+            </span>
+          ) : null}
         </div>
       </div>
       <div className="min-w-0 px-0.5">
@@ -230,13 +249,12 @@ export function AnimeCard({
           ) : (
             <span className="truncate">{[typeLabel(anime.type), seasonLabel(anime)].filter(Boolean).join(' · ')}</span>
           )}
-          {status && href ? <StatusText status={status} /> : null}
         </div>
       </div>
       </CardLink>
       {href ? null : (
         <div className="pointer-events-none absolute inset-x-0 top-0 aspect-[2/3]">
-          <QuickEdit malId={anime.malId} status={status} className="pointer-events-auto absolute bottom-2.5 right-2.5 [@media(hover:none)]:bottom-6" />
+          <QuickEdit malId={anime.malId} className="pointer-events-auto absolute bottom-2.5 right-2.5 [@media(hover:none)]:bottom-6" />
         </div>
       )}
     </div>
