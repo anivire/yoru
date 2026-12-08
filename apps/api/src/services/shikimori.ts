@@ -247,7 +247,7 @@ export const shikimori = {
 
   animes(params: Record<string, string | number>): Promise<ShikiAnime[]> {
     if (!sourceEnabled('shikimori')) return disabled()
-    const query = { censored: 'true', limit: 24, ...params }
+    const query = { rating: '!rx', limit: 24, ...params }
     const key = new URLSearchParams(Object.entries(query).map(([k, v]) => [k, String(v)])).toString()
     return cached(`shiki:animes:${key}`, 3 * HOUR, () => enqueue<ShikiAnime[]>('/animes', query))
   },

@@ -22,15 +22,19 @@ export async function searchGenres(): Promise<Genre[]> {
 export async function searchAnime(query: SearchQuery): Promise<SearchResult> {
   if (query.genres.length && !genresFrom) await searchGenres()
   let lastError: unknown = null
+  let empty: SearchResult | null = null
   for (const provider of activeProviders('search')) {
     if (!provider.accepts(query) || (query.genres.length && provider.id !== genresFrom)) continue
     try {
       const page = await provider.search(query)
-      return { items: await cards(page.items), pagination: { page: query.page, hasNextPage: page.hasNextPage, total: page.total }, provider: provider.id, features: provider.features }
+      const result = { items: await cards(page.items), pagination: { page: query.page, hasNextPage: page.hasNextPage, total: page.total }, provider: provider.id, features: provider.features }
+      if (result.items.length) return result
+      empty ??= result
     } catch (error) {
       lastError = error
     }
   }
+  if (empty) return empty
   if (lastError) throw lastError
   return { items: [], pagination: { page: query.page, hasNextPage: false, total: 0 }, provider: '', features: [] }
 }
