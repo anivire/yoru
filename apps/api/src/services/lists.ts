@@ -182,11 +182,13 @@ export function filterEntries(items: ListEntryWithAnime[], f: ListFilters): List
   const by = f.sort ?? 'score'
   const key = SORT_KEYS[by]
   const dir = (f.order ?? naturalOrder(by)) === 'asc' ? 1 : -1
+  const tie = (a: ListEntryWithAnime, b: ListEntryWithAnime) =>
+    (by === 'score' ? (b.rewatches - a.rewatches) * -dir : 0) || b.updatedAt.localeCompare(a.updatedAt)
   return result.sort((a, b) => {
     const x = key(a)
     const y = key(b)
-    if (x === null || y === null) return x === y ? b.updatedAt.localeCompare(a.updatedAt) : x === null ? 1 : -1
+    if (x === null || y === null) return x === y ? tie(a, b) : x === null ? 1 : -1
     const diff = typeof x === 'string' ? x.localeCompare(y as string) : x - (y as number)
-    return diff * dir || b.updatedAt.localeCompare(a.updatedAt)
+    return diff * dir || tie(a, b)
   })
 }
