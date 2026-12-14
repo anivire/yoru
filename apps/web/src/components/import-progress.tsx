@@ -61,9 +61,9 @@ export function ImportProgressWidget({ className }: { className?: string }) {
       </button>
       <div role="status" aria-live="polite" className={cn(surface, 'flex w-[356px] max-w-[calc(100vw-2rem)] gap-3 rounded-xl py-4 pl-3 pr-4', className, shown(Boolean(source) && !collapsed))}>
         {matching && progress.image ? (
-          <Image src={progress.image} alt="" className="h-[3.25rem] w-9 shrink-0 rounded-md object-cover" />
+          <Image src={progress.image} alt="" className="aspect-[5/7] w-[4.5rem] shrink-0 self-start rounded-md object-cover" />
         ) : (
-          <span className="grid h-[3.25rem] w-9 shrink-0 place-items-center rounded-md bg-field text-muted-foreground">
+          <span className="grid aspect-[5/7] w-[4.5rem] shrink-0 self-start place-items-center rounded-md bg-field text-muted-foreground">
             <Spinner className="size-4" />
           </span>
         )}
