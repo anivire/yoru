@@ -1053,6 +1053,9 @@ export const ru = {
     importRunning: 'Импортируем…',
     importRunningName: 'Импорт из {{name}}',
     importProgress: {
+      hide: 'Скрыть',
+      cancel: 'Отменить',
+      cancelled: 'Импорт отменён',
       loading: 'Загружаем список…',
       loadingFound_one: 'Загружаем список: {{count}} тайтл',
       loadingFound_few: 'Загружаем список: {{count}} тайтла',

@@ -1055,6 +1055,9 @@ export const en: Messages = {
     importRunning: 'Importing…',
     importRunningName: 'Importing from {{name}}',
     importProgress: {
+      hide: 'Hide',
+      cancel: 'Cancel',
+      cancelled: 'Import cancelled',
       loading: 'Loading the list…',
       loadingFound_one: 'Loading the list: {{count}} title',
       loadingFound_few: 'Loading the list: {{count}} titles',

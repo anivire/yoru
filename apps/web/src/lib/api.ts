@@ -231,6 +231,7 @@ export const api = {
     form.append('file', file)
     return request<ImportResult>('POST', '/import/yoru', form)
   },
+  cancelImport: () => request<{ ok: true }>('DELETE', '/import/running'),
   importAnimego: (profile: string) => request<{ ok: true }>('POST', '/import/animego', { profile }),
 
   admin: {

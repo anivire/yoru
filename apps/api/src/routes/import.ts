@@ -23,22 +23,33 @@ function providerParam(value: string): ImportProvider {
   return value as ImportProvider
 }
 
-const running = new Map<number, { provider: ImportSource; failed: boolean; progress: ImportProgress | null }>()
+interface ImportJob {
+  provider: ImportSource
+  failed: boolean
+  cancelled: boolean
+  progress: ImportProgress | null
+}
+
+const running = new Map<number, ImportJob>()
 
 function startImport(userId: number, provider: ImportSource, load: (onProgress: (progress: ImportProgress) => void) => Promise<ImportItem[]>) {
   if (running.get(userId)?.failed === false) return
-  const job = { provider, failed: false, progress: null as ImportProgress | null }
+  const job: ImportJob = { provider, failed: false, cancelled: false, progress: null }
   running.set(userId, job)
   load((progress) => {
+    if (job.cancelled) throw new Error('cancelled')
     job.progress = progress
   })
     .then((items) => {
+      if (job.cancelled) return
       applyImport(userId, provider, items)
       running.delete(userId)
     })
     .catch((error: Error) => {
+      if (job.cancelled) return
       console.warn(`[import:${provider}]`, error.message)
-      running.set(userId, { provider, failed: true, progress: null })
+      job.failed = true
+      job.progress = null
     })
 }
 
@@ -105,6 +116,15 @@ export const importRoutes = new Hono<AppEnv>()
       }
     })
     return c.json(result)
+  })
+  .delete('/running', (c) => {
+    const userId = c.get('user').id
+    const job = running.get(userId)
+    if (job && !job.failed) {
+      job.cancelled = true
+      running.delete(userId)
+    }
+    return c.json({ ok: true })
   })
   .post('/animego', async (c) => {
     const user = animegoProfile((await parseBody(c, animegoSchema)).profile)
