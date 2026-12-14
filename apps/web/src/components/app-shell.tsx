@@ -482,7 +482,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       </main>
       <Footer scope="app" />
       <SavingIndicator dock={dock} />
-      <ImportProgressWidget className={cn('bottom-16 md:right-[calc(var(--rail-right,0px)+1.5rem)] md:bottom-18', dock && 'md:bottom-36')} />
+      <ImportProgressWidget className={cn('bottom-4 md:right-[calc(var(--rail-right,0px)+1.5rem)] md:bottom-6', dock && 'md:bottom-24')} />
     </div>
   )
 }
