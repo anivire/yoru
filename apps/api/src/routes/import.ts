@@ -2,7 +2,7 @@ import { desc, eq, sql } from 'drizzle-orm'
 import { type Context, Hono } from 'hono'
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie'
 import { bodyLimit } from 'hono/body-limit'
-import { IMPORT_PROVIDERS, type ImportProvider, type ImportSource, type ImportStatus } from '@yoru/shared'
+import { IMPORT_PROVIDERS, type ImportProvider, type ImportProgress, type ImportSource, type ImportStatus } from '@yoru/shared'
 import { z } from 'zod'
 import { db } from '../db/client'
 import { imports, watchProgress } from '../db/schema'
@@ -23,19 +23,22 @@ function providerParam(value: string): ImportProvider {
   return value as ImportProvider
 }
 
-const running = new Map<number, { provider: ImportSource; failed: boolean }>()
+const running = new Map<number, { provider: ImportSource; failed: boolean; progress: ImportProgress | null }>()
 
-function startImport(userId: number, provider: ImportSource, load: () => Promise<ImportItem[]>) {
+function startImport(userId: number, provider: ImportSource, load: (onProgress: (done: number, total: number) => void) => Promise<ImportItem[]>) {
   if (running.get(userId)?.failed === false) return
-  running.set(userId, { provider, failed: false })
-  load()
+  const job = { provider, failed: false, progress: null as ImportProgress | null }
+  running.set(userId, job)
+  load((done, total) => {
+    job.progress = { done, total }
+  })
     .then((items) => {
       applyImport(userId, provider, items)
       running.delete(userId)
     })
     .catch((error: Error) => {
       console.warn(`[import:${provider}]`, error.message)
-      running.set(userId, { provider, failed: true })
+      running.set(userId, { provider, failed: true, progress: null })
     })
 }
 
@@ -58,6 +61,7 @@ export const importRoutes = new Hono<AppEnv>()
     if (job?.failed) running.delete(userId)
     const body: ImportStatus = {
       running: job && !job.failed ? job.provider : null,
+      progress: job && !job.failed ? job.progress : null,
       failed: job?.failed ? job.provider : null,
       providers: Object.fromEntries(IMPORT_PROVIDERS.map((p) => [p, providerEnabled(p)])) as ImportStatus['providers'],
       last: last
@@ -105,7 +109,7 @@ export const importRoutes = new Hono<AppEnv>()
   .post('/animego', async (c) => {
     const user = animegoProfile((await parseBody(c, animegoSchema)).profile)
     await checkAnimegoProfile(user)
-    startImport(c.get('user').id, 'animego', () => fetchAnimegoList(user))
+    startImport(c.get('user').id, 'animego', (onProgress) => fetchAnimegoList(user, onProgress))
     return c.json({ ok: true })
   })
   .get('/:provider/start', (c) => {

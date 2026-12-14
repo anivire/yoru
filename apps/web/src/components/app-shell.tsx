@@ -25,6 +25,7 @@ import { NotificationsPopover, useNotificationSound } from './notifications'
 import { RailLabel, RailProvider, RailTip, useRailButton, BetaIcon, RailIcon } from './rail'
 import { BetaBadge } from './watch-together'
 import { Footer } from './footer'
+import { ImportProgressWidget } from './import-progress'
 import { TLink, TNavLink } from './transition-link'
 import { AppearancePopover } from './appearance-panel'
 import { FriendTitlesProvider } from './friend-titles'
@@ -481,6 +482,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       </main>
       <Footer scope="app" />
       <SavingIndicator dock={dock} />
+      <ImportProgressWidget className={cn('bottom-16 md:right-[calc(var(--rail-right,0px)+1.5rem)] md:bottom-18', dock && 'md:bottom-36')} />
     </div>
   )
 }

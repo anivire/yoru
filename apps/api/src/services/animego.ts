@@ -119,10 +119,12 @@ async function toItem(entry: AnimegoEntry): Promise<ImportItem> {
   return { ...base, malId: hit?.malId ?? null, title: hit?.title ?? entry.romaji ?? entry.title, imageUrl: hit?.imageUrl ?? null, type: hit?.type ?? null, episodes: hit?.episodes ?? entry.episodes }
 }
 
-export async function fetchAnimegoList(user: string): Promise<ImportItem[]> {
+export async function fetchAnimegoList(user: string, onProgress: (done: number, total: number) => void): Promise<ImportItem[]> {
   const items: ImportItem[] = []
   const seen = new Set<number>()
-  for (const entry of await fetchEntries(user)) {
+  const entries = await fetchEntries(user)
+  for (const [i, entry] of entries.entries()) {
+    onProgress(i, entries.length)
     const item = await toItem(entry)
     if (item.malId && seen.has(item.malId)) continue
     if (item.malId) seen.add(item.malId)

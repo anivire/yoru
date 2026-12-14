@@ -656,9 +656,15 @@ export interface ImportResult {
   skipped: number
 }
 
+export interface ImportProgress {
+  done: number
+  total: number
+}
+
 export interface ImportStatus {
   providers: Record<ImportProvider, boolean>
   running: ImportSource | null
+  progress: ImportProgress | null
   failed: ImportSource | null
   last: (ImportResult & { createdAt: string }) | null
 }

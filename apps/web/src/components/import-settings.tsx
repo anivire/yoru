@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { EXPORT_FORMATS, type ExportFormat, IMPORT_PROVIDERS, type ImportSource } from '@yoru/shared'
 import { Badge, Button, Card, Code, Input, LogoMark, Spinner, toast } from '@yoru/ui'
 import { RiAlertFill, RiBracesFill, RiCheckboxCircleFill, RiDownload2Fill, RiFileCodeFill, RiFileExcel2Fill, RiFileUploadFill, RiLinkM, RiShieldFill } from '@remixicon/react'
@@ -10,10 +10,9 @@ import { exportFormatName, formatDate } from '../lib/format'
 import { errorMessage, keys, useUser } from '../lib/queries'
 import { SEANIME_LOGO } from '../lib/logos'
 import { PROVIDER_NAMES, ProviderIcon } from './providers'
+import { IMPORT_NAMES, ImportProgressWidget, useImportStatus } from './import-progress'
 import { Block } from './settings-block'
 import { TLink } from './transition-link'
-
-const IMPORT_NAMES: Record<ImportSource, string> = { ...PROVIDER_NAMES, seanime: 'Seanime', yoru: 'yoru', animego: 'AnimeGO' }
 
 const EXPORT_ICONS = { yoru: RiBracesFill, json: RiBracesFill, csv: RiFileExcel2Fill, 'mal-xml': RiFileCodeFill } satisfies Record<ExportFormat, unknown>
 
@@ -172,9 +171,8 @@ export function ImportTab({ welcome = false }: { welcome?: boolean }) {
   const { t } = useTranslation()
   const [params, setParams] = useSearchParams()
   const client = useQueryClient()
-  const status = useQuery({ queryKey: ['import-status'], queryFn: api.importStatus, refetchInterval: (q) => (q.state.data?.running ? 2000 : false) })
+  const status = useImportStatus()
   const isAdmin = useUser().role === 'admin'
-  const runningRef = useRef<ImportSource | null>(null)
 
   useEffect(() => {
     const provider = params.get('provider') as ImportSource | null
@@ -182,29 +180,17 @@ export function ImportTab({ welcome = false }: { welcome?: boolean }) {
     const name = IMPORT_NAMES[provider] ?? provider
     if (params.get('error')) toast.error(t('settings.importFailed', { name }))
     else if (params.get('started')) {
-      runningRef.current = provider
       toast(t('settings.importStarted', { name }))
+      void client.invalidateQueries({ queryKey: ['import-status'] })
     }
     setParams({}, { replace: true })
   }, [])
-
-  useEffect(() => {
-    const data = status.data
-    if (!data) return
-    const finished = runningRef.current
-    runningRef.current = data.running
-    if (data.failed) toast.error(t('settings.importFailed', { name: IMPORT_NAMES[data.failed] }))
-    else if (finished && !data.running && data.last) {
-      toast.success(t('settings.importDone', { name: IMPORT_NAMES[finished], imported: data.last.imported, updated: data.last.updated, skipped: data.last.skipped }))
-      void client.invalidateQueries({ queryKey: ['list'] })
-      void client.invalidateQueries({ queryKey: keys.home })
-    }
-  }, [status.data])
 
   const missing = IMPORT_PROVIDERS.filter((p) => status.data?.providers[p] === false)
 
   return (
     <>
+      {welcome ? <ImportProgressWidget className="bottom-4 md:bottom-6" /> : null}
       <Block title={t('settings.importTitle')} description={t('settings.importHint')}>
         {missing.length === IMPORT_PROVIDERS.length ? (
           <div className="mb-4 flex flex-col gap-3 rounded-xl bg-warning-soft p-4 sm:flex-row sm:items-center">
