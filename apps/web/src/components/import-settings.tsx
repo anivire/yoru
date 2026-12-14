@@ -1,14 +1,14 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { EXPORT_FORMATS, type ExportFormat, IMPORT_PROVIDERS, type ImportSource } from '@yoru/shared'
 import { Badge, Button, Card, Code, Input, LogoMark, Spinner, toast } from '@yoru/ui'
-import { RiAlertFill, RiBracesFill, RiCheckboxCircleFill, RiDownload2Fill, RiFileCodeFill, RiFileExcel2Fill, RiFileUploadFill, RiLinkM, RiShieldFill } from '@remixicon/react'
+import { RiAlertFill, RiBracesFill, RiCheckboxCircleFill, RiDownload2Fill, RiFileCodeFill, RiFileExcel2Fill, RiFileUploadFill, RiShieldFill } from '@remixicon/react'
 import { useEffect, useRef, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router'
 import { api } from '../lib/api'
 import { exportFormatName, formatDate } from '../lib/format'
 import { errorMessage, keys, useUser } from '../lib/queries'
-import { SEANIME_LOGO } from '../lib/logos'
+import { ANIMEGO_LOGO, SEANIME_LOGO } from '../lib/logos'
 import { PROVIDER_NAMES, ProviderIcon } from './providers'
 import { IMPORT_NAMES, ImportProgressWidget, useImportStatus } from './import-progress'
 import { Block } from './settings-block'
@@ -139,8 +139,8 @@ function AnimegoImport({ running }: { running: boolean }) {
     <Card className="flex flex-col gap-4 p-4">
       <div className="flex min-w-0 flex-col gap-3">
         <div className="flex items-center gap-3">
-          <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-accent-soft text-accent">
-            <RiLinkM className="size-[1.125rem]" />
+          <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-field">
+            <img src={ANIMEGO_LOGO} alt="" className="size-6 object-contain" />
           </span>
           <div className="min-w-0">
             <div className="font-medium">AnimeGO</div>
