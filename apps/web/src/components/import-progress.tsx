@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import type { ImportSource } from '@yoru/shared'
-import { Image, Progress, Spinner, cn, toast } from '@yoru/ui'
+import { Progress, Spinner, cn, toast } from '@yoru/ui'
 import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { api } from '../lib/api'
@@ -39,35 +39,24 @@ export function ImportProgressWidget({ className }: { className?: string }) {
       role="status"
       aria-live="polite"
       className={cn(
-        'pointer-events-none fixed right-4 z-50 flex w-80 max-w-[calc(100vw-2rem)] gap-3 rounded-xl bg-popover p-2.5 pr-4 shadow-[0_2px_6px_-2px_rgb(0_0_0/0.12),0_18px_48px_-12px_rgb(0_0_0/0.3)] ring-1 ring-foreground/[0.06] transition-[opacity,scale] duration-200 [--field:var(--raised-field)]',
+        'pointer-events-none fixed right-4 z-50 w-[356px] max-w-[calc(100vw-2rem)] rounded-xl bg-popover px-4 py-4 shadow-[0_2px_6px_-2px_rgb(0_0_0/0.12),0_18px_48px_-12px_rgb(0_0_0/0.3)] ring-1 ring-foreground/[0.06] transition-[opacity,scale] duration-200 [--field:var(--raised-field)]',
         className,
         source ? 'scale-100 opacity-100' : 'scale-95 opacity-0',
       )}
     >
-      {matching && progress.image ? (
-        <Image src={progress.image} alt="" className="h-14 w-10 shrink-0 rounded-md object-cover" />
-      ) : (
-        <span className="grid h-14 w-10 shrink-0 place-items-center rounded-md bg-field text-muted-foreground">
-          <Spinner className="size-4" />
+      <div className="flex items-center justify-between gap-2">
+        <div className="truncate text-sm font-semibold">{source ? t('settings.importRunningName', { name: IMPORT_NAMES[source] }) : null}</div>
+        {matching && progress.total ? <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{Math.round((progress.done / progress.total) * 100)}%</span> : <Spinner className="size-4 shrink-0 text-muted-foreground" />}
+      </div>
+      <p className="mt-0.5 truncate text-[0.8125rem] text-muted-foreground">
+        {matching ? progress.title : progress?.total ? t('settings.importProgress.loadingFound', { count: progress.total }) : t('settings.importProgress.loading')}
+      </p>
+      <div className="mt-3 flex flex-col gap-1.5">
+        <Progress value={matching && progress.total ? progress.done / progress.total : 0} className="h-1 bg-field" />
+        <span className="flex justify-between gap-2 text-xs text-muted-foreground tabular-nums">
+          <span>{matching ? t('settings.importProgress.matched', { done: progress.done, total: progress.total }) : null}</span>
+          {matching && progress.missed ? <span className="text-warning">{t('settings.importProgress.missed', { count: progress.missed })}</span> : null}
         </span>
-      )}
-      <div className="flex min-w-0 flex-1 flex-col justify-center gap-1.5">
-        <div className="flex items-baseline justify-between gap-2">
-          <span className="truncate text-sm font-medium">{source ? t('settings.importRunningName', { name: IMPORT_NAMES[source] }) : null}</span>
-          {matching && progress.total ? <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{Math.round((progress.done / progress.total) * 100)}%</span> : null}
-        </div>
-        {matching ? (
-          <>
-            {progress.title ? <span className="truncate text-[0.8125rem] text-muted-foreground">{progress.title}</span> : null}
-            <Progress value={progress.total ? progress.done / progress.total : 0} className="h-1 bg-field" />
-            <span className="flex justify-between gap-2 text-xs text-muted-foreground tabular-nums">
-              <span>{t('settings.importProgress.matched', { done: progress.done, total: progress.total })}</span>
-              {progress.missed ? <span className="text-warning">{t('settings.importProgress.missed', { count: progress.missed })}</span> : null}
-            </span>
-          </>
-        ) : (
-          <span className="text-[0.8125rem] text-muted-foreground">{progress?.total ? t('settings.importProgress.loadingFound', { count: progress.total }) : t('settings.importProgress.loading')}</span>
-        )}
       </div>
     </div>
   )
