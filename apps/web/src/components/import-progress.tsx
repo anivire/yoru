@@ -59,38 +59,40 @@ export function ImportProgressWidget({ className }: { className?: string }) {
       >
         <Spinner className="size-4" />
       </button>
-      <div role="status" aria-live="polite" className={cn(surface, 'flex w-[356px] max-w-[calc(100vw-2rem)] gap-3 rounded-xl py-4 pl-3 pr-4', className, shown(Boolean(source) && !collapsed))}>
-        {matching && progress.image ? (
-          <Image src={progress.image} alt="" className="aspect-[5/7] w-[4.5rem] shrink-0 self-start rounded-md object-cover" />
-        ) : (
-          <span className="grid aspect-[5/7] w-[4.5rem] shrink-0 self-start place-items-center rounded-md bg-field text-muted-foreground">
-            <Spinner className="size-4" />
-          </span>
-        )}
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center justify-between gap-2">
-            <div className="truncate text-sm font-semibold">{source ? t('settings.importRunningName', { name: IMPORT_NAMES[source] }) : null}</div>
-            {percent !== null ? <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{percent}%</span> : null}
-          </div>
-          <p className="mt-0.5 truncate text-[0.8125rem] text-muted-foreground">
-            {matching ? progress.title : progress?.total ? t('settings.importProgress.loadingFound', { count: progress.total }) : t('settings.importProgress.loading')}
-          </p>
-          <div className="mt-3 flex flex-col gap-1.5">
-            <Progress value={percent === null ? 0 : percent / 100} className="h-1 bg-field" />
-            <span className="flex justify-between gap-2 text-xs text-muted-foreground tabular-nums">
-              <span>{matching ? t('settings.importProgress.matched', { done: progress.done, total: progress.total }) : null}</span>
-              {matching && progress.missed ? <span className="text-warning">{t('settings.importProgress.missed', { count: progress.missed })}</span> : null}
+      <div role="status" aria-live="polite" className={cn(surface, 'flex w-[356px] max-w-[calc(100vw-2rem)] flex-col gap-3 rounded-xl p-3 pr-4', className, shown(Boolean(source) && !collapsed))}>
+        <div className="flex gap-3">
+          {matching && progress.image ? (
+            <Image src={progress.image} alt="" className="aspect-[5/7] w-14 shrink-0 rounded-md object-cover" />
+          ) : (
+            <span className="grid aspect-[5/7] w-14 shrink-0 place-items-center rounded-md bg-field text-muted-foreground">
+              <Spinner className="size-4" />
             </span>
+          )}
+          <div className="flex min-w-0 flex-1 flex-col justify-center">
+            <div className="flex items-center justify-between gap-2">
+              <div className="truncate text-sm font-semibold">{source ? t('settings.importRunningName', { name: IMPORT_NAMES[source] }) : null}</div>
+              {percent !== null ? <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{percent}%</span> : null}
+            </div>
+            <p className="mt-0.5 truncate text-[0.8125rem] text-muted-foreground">
+              {matching ? progress.title : progress?.total ? t('settings.importProgress.loadingFound', { count: progress.total }) : t('settings.importProgress.loading')}
+            </p>
+            <div className="mt-3 flex flex-col gap-1.5">
+              <Progress value={percent === null ? 0 : percent / 100} className="h-1 bg-field" />
+              <span className="flex justify-between gap-2 text-xs text-muted-foreground tabular-nums">
+                <span>{matching ? t('settings.importProgress.matched', { done: progress.done, total: progress.total }) : null}</span>
+                {matching && progress.missed ? <span className="text-warning">{t('settings.importProgress.missed', { count: progress.missed })}</span> : null}
+              </span>
+            </div>
           </div>
-          <div className="mt-3 flex gap-2">
-            <Button size="sm" variant="secondary" onClick={() => setCollapsed(true)}>
-              <RiCollapseDiagonalFill />
-              {t('settings.importProgress.hide')}
-            </Button>
-            <Button size="sm" variant="ghost" loading={cancel.isPending} onClick={() => cancel.mutate()}>
-              {t('settings.importProgress.cancel')}
-            </Button>
-          </div>
+        </div>
+        <div className="flex gap-2">
+          <Button size="sm" variant="secondary" onClick={() => setCollapsed(true)}>
+            <RiCollapseDiagonalFill />
+            {t('settings.importProgress.hide')}
+          </Button>
+          <Button size="sm" variant="ghost" loading={cancel.isPending} onClick={() => cancel.mutate()}>
+            {t('settings.importProgress.cancel')}
+          </Button>
         </div>
       </div>
     </>
