@@ -125,9 +125,9 @@ function StatusChip({ status }: { status: ListStatus }) {
   const { t } = useTranslation()
   const { icon: Icon, tone } = STATUS_META[status]
   return (
-    <span className={cn(CHIP, 'min-w-0', TONE_SOLID[tone])}>
+    <span className={cn(CHIP, 'min-w-0', TONE_SOLID[tone])} title={t(`status.${status}`)}>
       <Icon className="size-3 shrink-0" />
-      <span className="truncate">{t(`status.${status}`)}</span>
+      <span className="truncate @max-[10rem]:sr-only">{t(`status.${status}`)}</span>
     </span>
   )
 }
@@ -173,7 +173,7 @@ export function AnimeCard({
       }}
     >
       <CardLink href={href} to={animePath(anime.malId, anime.title)}>
-      <div className="relative isolate aspect-[2/3] overflow-hidden rounded-xl bg-muted shadow-sm transition-shadow duration-150 group-hover:shadow-xl group-hover:shadow-black/40">
+      <div className="@container relative isolate aspect-[2/3] overflow-hidden rounded-xl bg-muted shadow-sm transition-shadow duration-150 group-hover:shadow-xl group-hover:shadow-black/40">
         {anime.imageUrl ? (
           <Image
             src={anime.imageUrl}
@@ -215,10 +215,12 @@ export function AnimeCard({
           </div>
           {tag}
           {anime.airing && !tag ? (
-            <span className={cn(CHIP, 'bg-success text-white')}>
-              <RiBroadcastFill className="size-3 shrink-0" />
-              {t('airing.airing')}
-            </span>
+            <div className="flex overflow-hidden">
+              <span className={cn(CHIP, 'min-w-0 bg-success text-white')} title={t('airing.airing')}>
+                <RiBroadcastFill className="size-3 shrink-0" />
+                <span className="truncate @max-[10rem]:sr-only">{t('airing.airing')}</span>
+              </span>
+            </div>
           ) : null}
           {status ? (
             <div className="flex overflow-hidden">
@@ -343,8 +345,8 @@ export function PosterGrid({ children, className, fullRows = false }: { children
   const columnsClass = stretch
     ? 'grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] @lg:grid-cols-[repeat(auto-fill,minmax(11rem,1fr))]'
     : narrow
-      ? 'grid-cols-2 @lg:grid-cols-3 @[40rem]:grid-cols-4'
-      : 'grid-cols-2 @lg:grid-cols-3 @[40rem]:grid-cols-4 @4xl:grid-cols-5 @6xl:grid-cols-6'
+      ? 'grid-cols-2 @lg:grid-cols-3 @[43rem]:grid-cols-4'
+      : 'grid-cols-2 @lg:grid-cols-3 @[43rem]:grid-cols-4 @4xl:grid-cols-5 @6xl:grid-cols-6'
   return (
     <div className="@container">
       <div ref={ref} className={cn('grid gap-x-4 gap-y-6', columnsClass, className)}>

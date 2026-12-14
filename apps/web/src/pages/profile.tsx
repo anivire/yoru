@@ -390,7 +390,7 @@ function TabSkeleton({ tab }: { tab: Tab }) {
     <div className="grow-empty flex flex-col gap-6">
       <section className="rounded-xl bg-surface p-4 sm:p-5">
         <Skeleton className="mb-3 h-8 w-28 rounded-md" />
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-x-3 gap-y-4">
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] sm:grid-cols-[repeat(auto-fill,minmax(10rem,1fr))] gap-x-3 gap-y-4">
           {Array.from({ length: 5 }, (_, i) => (
             <div key={i} className="flex flex-col gap-2">
               <Skeleton className="aspect-[2/3] rounded-xl" />

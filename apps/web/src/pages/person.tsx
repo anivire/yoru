@@ -124,7 +124,7 @@ function RoleRow({ role, status }: { role: PersonRole; status?: ListStatus }) {
   const { t } = useTranslation()
   return (
     <div className="flex max-w-full gap-3 rounded-2xl bg-foreground/[0.04] p-3">
-      <div className="w-32 shrink-0 sm:w-36">
+      <div className="w-32 shrink-0 sm:w-40">
         <AnimeCard anime={role.anime} status={status} />
       </div>
       <div className="scrollbar-none flex min-w-0 gap-3 overflow-x-auto">
@@ -180,7 +180,7 @@ function PersonSkeleton() {
           {Array.from({ length: 12 }, (_, i) => (
             <div key={i} className="flex max-w-full gap-3 overflow-hidden rounded-2xl bg-foreground/[0.04] p-3">
               {Array.from({ length: i % 4 === 1 ? 3 : 2 }, (_, j) => (
-                <div key={j} className={j ? 'w-24 shrink-0 sm:w-28' : 'w-32 shrink-0 sm:w-36'}>
+                <div key={j} className={j ? 'w-24 shrink-0 sm:w-28' : 'w-32 shrink-0 sm:w-40'}>
                   <AnimeCardSkeleton />
                 </div>
               ))}
