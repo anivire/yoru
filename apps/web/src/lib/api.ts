@@ -231,6 +231,7 @@ export const api = {
     form.append('file', file)
     return request<ImportResult>('POST', '/import/yoru', form)
   },
+  importAnimego: (profile: string) => request<{ ok: true }>('POST', '/import/animego', { profile }),
 
   admin: {
     invites: () => get<Invite[]>('/admin/invites'),

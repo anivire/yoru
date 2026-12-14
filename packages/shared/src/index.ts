@@ -11,7 +11,7 @@ export type StreamKind = (typeof STREAM_KINDS)[number]
 
 export const IMPORT_PROVIDERS = ['anilist', 'shikimori', 'mal'] as const
 export type ImportProvider = (typeof IMPORT_PROVIDERS)[number]
-export type ImportSource = ImportProvider | 'seanime' | 'yoru'
+export type ImportSource = ImportProvider | 'seanime' | 'yoru' | 'animego'
 
 export const EXPORT_FORMATS = ['yoru', 'json', 'csv', 'mal-xml'] as const
 export type ExportFormat = (typeof EXPORT_FORMATS)[number]
@@ -658,8 +658,8 @@ export interface ImportResult {
 
 export interface ImportStatus {
   providers: Record<ImportProvider, boolean>
-  running: ImportProvider | null
-  failed: ImportProvider | null
+  running: ImportSource | null
+  failed: ImportSource | null
   last: (ImportResult & { createdAt: string }) | null
 }
 

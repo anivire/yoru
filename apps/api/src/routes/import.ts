@@ -3,12 +3,15 @@ import { type Context, Hono } from 'hono'
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie'
 import { bodyLimit } from 'hono/body-limit'
 import { IMPORT_PROVIDERS, type ImportProvider, type ImportSource, type ImportStatus } from '@yoru/shared'
+import { z } from 'zod'
 import { db } from '../db/client'
 import { imports, watchProgress } from '../db/schema'
 import { env, secureCookies } from '../env'
 import { type AppEnv, requireAuth } from '../lib/auth'
 import { badRequest } from '../lib/http'
-import { applyImport, consumeState, createAuthorizeUrl, fetchProviderList, providerEnabled } from '../services/importers'
+import { parseBody } from '../lib/validate'
+import { animegoProfile, checkAnimegoProfile, fetchAnimegoList } from '../services/animego'
+import { applyImport, consumeState, createAuthorizeUrl, fetchProviderList, type ImportItem, providerEnabled } from '../services/importers'
 import { parseSeanimeExport } from '../services/seanime'
 import { parseYoruExport } from '../services/yoru-import'
 
@@ -20,7 +23,23 @@ function providerParam(value: string): ImportProvider {
   return value as ImportProvider
 }
 
-const running = new Map<number, { provider: ImportProvider; failed: boolean }>()
+const running = new Map<number, { provider: ImportSource; failed: boolean }>()
+
+function startImport(userId: number, provider: ImportSource, load: () => Promise<ImportItem[]>) {
+  if (running.get(userId)?.failed === false) return
+  running.set(userId, { provider, failed: false })
+  load()
+    .then((items) => {
+      applyImport(userId, provider, items)
+      running.delete(userId)
+    })
+    .catch((error: Error) => {
+      console.warn(`[import:${provider}]`, error.message)
+      running.set(userId, { provider, failed: true })
+    })
+}
+
+const animegoSchema = z.object({ profile: z.string().min(1).max(300) })
 
 const BACK_COOKIE = 'yoru_import_back'
 
@@ -83,6 +102,12 @@ export const importRoutes = new Hono<AppEnv>()
     })
     return c.json(result)
   })
+  .post('/animego', async (c) => {
+    const user = animegoProfile((await parseBody(c, animegoSchema)).profile)
+    await checkAnimegoProfile(user)
+    startImport(c.get('user').id, 'animego', () => fetchAnimegoList(user))
+    return c.json({ ok: true })
+  })
   .get('/:provider/start', (c) => {
     const provider = providerParam(c.req.param('provider'))
     if (!providerEnabled(provider)) badRequest('PROVIDER_NOT_CONFIGURED')
@@ -97,17 +122,6 @@ export const importRoutes = new Hono<AppEnv>()
     if (!code) return c.redirect(backTo(c, { provider, error: c.req.query('error') ?? 'denied' }))
     const saved = consumeState(provider, state)
     if (!saved || saved.userId !== c.get('user').id) return c.redirect(backTo(c, { provider, error: 'state' }))
-    const userId = saved.userId
-    if (running.get(userId)?.failed === false) return c.redirect(backTo(c, { provider, started: '1' }))
-    running.set(userId, { provider, failed: false })
-    fetchProviderList(provider, code, saved.codeVerifier)
-      .then((items) => {
-        applyImport(userId, provider, items)
-        running.delete(userId)
-      })
-      .catch((error: Error) => {
-        console.warn(`[import:${provider}]`, error.message)
-        running.set(userId, { provider, failed: true })
-      })
+    startImport(saved.userId, provider, () => fetchProviderList(provider, code, saved.codeVerifier))
     return c.redirect(backTo(c, { provider, started: '1' }))
   })

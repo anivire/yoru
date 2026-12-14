@@ -1035,6 +1035,13 @@ export const en: Messages = {
       note: 'Use a yoru file from the Export section, episode progress included. Existing entries are updated.',
       invalid: 'Not a yoru export: a yoru-list JSON file is required',
     },
+    animego: {
+      hint: 'Your list from a public profile link',
+      note: 'Paste a link to your AnimeGO profile. Titles are matched by name, so some may be missed or matched loosely: check your list after the import.',
+      start: 'Import',
+      invalid: 'Use a link like animego.me/user/…',
+      notFound: 'AnimeGO profile not found or hidden',
+    },
     seanime: {
       hint: 'Offline account or a local copy of the list',
       note: 'Close Seanime before copying the file, otherwise the latest changes may be missing. Anime without a MAL ID are skipped.',
