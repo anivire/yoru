@@ -10,7 +10,7 @@ import { exportFormatName, formatDate } from '../lib/format'
 import { errorMessage, keys, useUser } from '../lib/queries'
 import { SEANIME_LOGO } from '../lib/logos'
 import { PROVIDER_NAMES, ProviderIcon } from './providers'
-import { IMPORT_NAMES, ImportProgressWidget, useImportStatus } from './import-progress'
+import { IMPORT_NAMES, ImportProgressToast, useImportStatus } from './import-progress'
 import { Block } from './settings-block'
 import { TLink } from './transition-link'
 
@@ -130,7 +130,6 @@ function AnimegoImport({ running }: { running: boolean }) {
   const start = useMutation({
     mutationFn: api.importAnimego,
     onSuccess: () => {
-      toast(t('settings.importStarted', { name: 'AnimeGO' }))
       setProfile('')
       void client.invalidateQueries({ queryKey: ['import-status'] })
     },
@@ -179,10 +178,7 @@ export function ImportTab({ welcome = false }: { welcome?: boolean }) {
     if (!provider) return
     const name = IMPORT_NAMES[provider] ?? provider
     if (params.get('error')) toast.error(t('settings.importFailed', { name }))
-    else if (params.get('started')) {
-      toast(t('settings.importStarted', { name }))
-      void client.invalidateQueries({ queryKey: ['import-status'] })
-    }
+    else if (params.get('started')) void client.invalidateQueries({ queryKey: ['import-status'] })
     setParams({}, { replace: true })
   }, [])
 
@@ -190,7 +186,7 @@ export function ImportTab({ welcome = false }: { welcome?: boolean }) {
 
   return (
     <>
-      {welcome ? <ImportProgressWidget className="bottom-4 md:bottom-6" /> : null}
+      {welcome ? <ImportProgressToast /> : null}
       <Block title={t('settings.importTitle')} description={t('settings.importHint')}>
         {missing.length === IMPORT_PROVIDERS.length ? (
           <div className="mb-4 flex flex-col gap-3 rounded-xl bg-warning-soft p-4 sm:flex-row sm:items-center">

@@ -657,8 +657,12 @@ export interface ImportResult {
 }
 
 export interface ImportProgress {
+  stage: 'loading' | 'matching'
   done: number
   total: number
+  title: string | null
+  image: string | null
+  missed: number
 }
 
 export interface ImportStatus {

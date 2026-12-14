@@ -1,4 +1,4 @@
-import type { ListStatus } from '@yoru/shared'
+import type { ImportProgress, ListStatus } from '@yoru/shared'
 import { badRequest, upstream, UpstreamError } from '../lib/http'
 import { sourceEnabled } from '../lib/sources'
 import { searchAnime } from '../providers/search'
@@ -20,6 +20,7 @@ const STATUSES: [number, ListStatus][] = [
 export interface AnimegoEntry {
   title: string
   romaji: string | null
+  image: string | null
   status: ListStatus
   progress: number
   episodes: number | null
@@ -64,6 +65,7 @@ export function parseAnimegoPage(html: string, status: ListStatus): AnimegoEntry
     .flatMap((chunk) => {
       const title = chunk.match(/<a class="text-line-clamp"[^>]*>([^<]+)<\/a>/)?.[1]
       if (!title) return []
+      const image = chunk.match(/<img[^>]+src="(https:\/\/[^"]+)"/)?.[1] ?? null
       const romaji = chunk.match(/<div class="fw-lighter small[^"]*"[^>]*>([^<]+)<\/div>/)?.[1]
       const score = Number(chunk.match(/data-rating-value>(\d+)</)?.[1]) || null
       const counter = chunk.match(/#player"[^>]*>[^<\d]*(\d+)\s*\/\s*(\d+)?/)
@@ -72,6 +74,7 @@ export function parseAnimegoPage(html: string, status: ListStatus): AnimegoEntry
       return [{
         title: decode(title),
         romaji: romaji ? decode(romaji) || null : null,
+        image,
         status,
         progress: status === 'completed' && episodes ? Math.max(watched, episodes) : watched,
         episodes,
@@ -80,12 +83,13 @@ export function parseAnimegoPage(html: string, status: ListStatus): AnimegoEntry
     })
 }
 
-async function fetchEntries(user: string): Promise<AnimegoEntry[]> {
+async function fetchEntries(user: string, onPage: (found: number) => void): Promise<AnimegoEntry[]> {
   const entries: AnimegoEntry[] = []
   for (const [type, status] of STATUSES) {
     for (let n = 1; n <= 500; n++) {
       const found = parseAnimegoPage(await page(`/user/${encodeURIComponent(user)}?type=${type}&page=${n}`), status)
       entries.push(...found)
+      onPage(entries.length)
       if (found.length < PAGE_SIZE) break
     }
   }
@@ -119,13 +123,15 @@ async function toItem(entry: AnimegoEntry): Promise<ImportItem> {
   return { ...base, malId: hit?.malId ?? null, title: hit?.title ?? entry.romaji ?? entry.title, imageUrl: hit?.imageUrl ?? null, type: hit?.type ?? null, episodes: hit?.episodes ?? entry.episodes }
 }
 
-export async function fetchAnimegoList(user: string, onProgress: (done: number, total: number) => void): Promise<ImportItem[]> {
+export async function fetchAnimegoList(user: string, onProgress: (progress: ImportProgress) => void): Promise<ImportItem[]> {
   const items: ImportItem[] = []
   const seen = new Set<number>()
-  const entries = await fetchEntries(user)
+  let missed = 0
+  const entries = await fetchEntries(user, (found) => onProgress({ stage: 'loading', done: 0, total: found, title: null, image: null, missed: 0 }))
   for (const [i, entry] of entries.entries()) {
-    onProgress(i, entries.length)
+    onProgress({ stage: 'matching', done: i, total: entries.length, title: entry.title, image: entry.image, missed })
     const item = await toItem(entry)
+    if (!item.malId) missed++
     if (item.malId && seen.has(item.malId)) continue
     if (item.malId) seen.add(item.malId)
     items.push(item)

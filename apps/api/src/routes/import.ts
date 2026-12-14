@@ -25,12 +25,12 @@ function providerParam(value: string): ImportProvider {
 
 const running = new Map<number, { provider: ImportSource; failed: boolean; progress: ImportProgress | null }>()
 
-function startImport(userId: number, provider: ImportSource, load: (onProgress: (done: number, total: number) => void) => Promise<ImportItem[]>) {
+function startImport(userId: number, provider: ImportSource, load: (onProgress: (progress: ImportProgress) => void) => Promise<ImportItem[]>) {
   if (running.get(userId)?.failed === false) return
   const job = { provider, failed: false, progress: null as ImportProgress | null }
   running.set(userId, job)
-  load((done, total) => {
-    job.progress = { done, total }
+  load((progress) => {
+    job.progress = progress
   })
     .then((items) => {
       applyImport(userId, provider, items)
