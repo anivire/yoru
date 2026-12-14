@@ -94,7 +94,7 @@ export function ImportProgressWidget({ className }: { className?: string }) {
               </div>
             </div>
           </div>
-          <div className="flex justify-end gap-2">
+          <div className="ml-[4.25rem] grid grid-cols-2 gap-2">
             <Button size="sm" variant="secondary" onClick={() => setCollapsed(true)}>
               <RiCollapseDiagonalFill />
               {t('settings.importProgress.hide')}
