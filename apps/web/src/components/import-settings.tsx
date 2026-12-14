@@ -10,7 +10,7 @@ import { exportFormatName, formatDate } from '../lib/format'
 import { errorMessage, keys, useUser } from '../lib/queries'
 import { SEANIME_LOGO } from '../lib/logos'
 import { PROVIDER_NAMES, ProviderIcon } from './providers'
-import { IMPORT_NAMES, ImportProgressToast, useImportStatus } from './import-progress'
+import { IMPORT_NAMES, ImportProgressWidget, useImportStatus } from './import-progress'
 import { Block } from './settings-block'
 import { TLink } from './transition-link'
 
@@ -186,7 +186,7 @@ export function ImportTab({ welcome = false }: { welcome?: boolean }) {
 
   return (
     <>
-      {welcome ? <ImportProgressToast /> : null}
+      {welcome ? <ImportProgressWidget className="bottom-4 md:bottom-6" /> : null}
       <Block title={t('settings.importTitle')} description={t('settings.importHint')}>
         {missing.length === IMPORT_PROVIDERS.length ? (
           <div className="mb-4 flex flex-col gap-3 rounded-xl bg-warning-soft p-4 sm:flex-row sm:items-center">
