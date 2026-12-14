@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import type { ImportSource } from '@yoru/shared'
-import { Progress, Spinner, cn, toast } from '@yoru/ui'
+import { Image, Progress, Spinner, cn, toast } from '@yoru/ui'
 import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { api } from '../lib/api'
@@ -39,24 +39,33 @@ export function ImportProgressWidget({ className }: { className?: string }) {
       role="status"
       aria-live="polite"
       className={cn(
-        'pointer-events-none fixed right-4 z-50 w-[356px] max-w-[calc(100vw-2rem)] rounded-xl bg-popover px-4 py-4 shadow-[0_2px_6px_-2px_rgb(0_0_0/0.12),0_18px_48px_-12px_rgb(0_0_0/0.3)] ring-1 ring-foreground/[0.06] transition-[opacity,scale] duration-200 [--field:var(--raised-field)]',
+        'pointer-events-none fixed right-4 z-50 w-[356px] max-w-[calc(100vw-2rem)] flex gap-3 rounded-xl bg-popover py-4 pl-3 pr-4 shadow-[0_2px_6px_-2px_rgb(0_0_0/0.12),0_18px_48px_-12px_rgb(0_0_0/0.3)] ring-1 ring-foreground/[0.06] transition-[opacity,scale] duration-200 [--field:var(--raised-field)]',
         className,
         source ? 'scale-100 opacity-100' : 'scale-95 opacity-0',
       )}
     >
-      <div className="flex items-center justify-between gap-2">
-        <div className="truncate text-sm font-semibold">{source ? t('settings.importRunningName', { name: IMPORT_NAMES[source] }) : null}</div>
-        {matching && progress.total ? <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{Math.round((progress.done / progress.total) * 100)}%</span> : <Spinner className="size-4 shrink-0 text-muted-foreground" />}
-      </div>
-      <p className="mt-0.5 truncate text-[0.8125rem] text-muted-foreground">
-        {matching ? progress.title : progress?.total ? t('settings.importProgress.loadingFound', { count: progress.total }) : t('settings.importProgress.loading')}
-      </p>
-      <div className="mt-3 flex flex-col gap-1.5">
-        <Progress value={matching && progress.total ? progress.done / progress.total : 0} className="h-1 bg-field" />
-        <span className="flex justify-between gap-2 text-xs text-muted-foreground tabular-nums">
-          <span>{matching ? t('settings.importProgress.matched', { done: progress.done, total: progress.total }) : null}</span>
-          {matching && progress.missed ? <span className="text-warning">{t('settings.importProgress.missed', { count: progress.missed })}</span> : null}
+      {matching && progress.image ? (
+        <Image src={progress.image} alt="" className="h-[3.25rem] w-9 shrink-0 rounded-md object-cover" />
+      ) : (
+        <span className="grid h-[3.25rem] w-9 shrink-0 place-items-center rounded-md bg-field text-muted-foreground">
+          <Spinner className="size-4" />
         </span>
+      )}
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center justify-between gap-2">
+          <div className="truncate text-sm font-semibold">{source ? t('settings.importRunningName', { name: IMPORT_NAMES[source] }) : null}</div>
+          {matching && progress.total ? <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{Math.round((progress.done / progress.total) * 100)}%</span> : null}
+        </div>
+        <p className="mt-0.5 truncate text-[0.8125rem] text-muted-foreground">
+          {matching ? progress.title : progress?.total ? t('settings.importProgress.loadingFound', { count: progress.total }) : t('settings.importProgress.loading')}
+        </p>
+        <div className="mt-3 flex flex-col gap-1.5">
+          <Progress value={matching && progress.total ? progress.done / progress.total : 0} className="h-1 bg-field" />
+          <span className="flex justify-between gap-2 text-xs text-muted-foreground tabular-nums">
+            <span>{matching ? t('settings.importProgress.matched', { done: progress.done, total: progress.total }) : null}</span>
+            {matching && progress.missed ? <span className="text-warning">{t('settings.importProgress.missed', { count: progress.missed })}</span> : null}
+          </span>
+        </div>
       </div>
     </div>
   )
