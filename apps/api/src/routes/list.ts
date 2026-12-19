@@ -3,6 +3,7 @@ import { Hono } from 'hono'
 import {
   EXPORT_FORMATS,
   type ExportFormat,
+  FAVORITE_FILTER,
   LIST_STATUSES,
   type ListResponse,
   type ListStatus,
@@ -26,9 +27,11 @@ const MAX_PAGE = 200
 
 export function listPage(userId: number, query: (key: string) => string | undefined): ListResponse {
   const status = query('status') as ListStatus | undefined
+  const favorite = query('status') === FAVORITE_FILTER
   const sort = query('sort') as ListFilters['sort']
   const filters: ListFilters = {
     status: status && LIST_STATUSES.includes(status) ? status : undefined,
+    favorite,
     q: query('q') || undefined,
     type: query('type') || undefined,
     genre: query('genre') || undefined,

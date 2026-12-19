@@ -1,4 +1,4 @@
-import { and, eq, sql } from 'drizzle-orm'
+import { and, desc, eq, sql } from 'drizzle-orm'
 import {
   LIST_STATUSES,
   type ListCounts,
@@ -23,6 +23,7 @@ export function toEntry(row: EntryRow): ListEntry {
     progress: row.progress,
     score: row.score,
     rewatches: row.rewatches,
+    favorite: row.favorite,
     notes: row.notes,
     startedAt: row.startedAt,
     completedAt: row.completedAt,
@@ -46,6 +47,17 @@ export function allEntries(userId: number, status?: ListStatus): ListEntryWithAn
     .where(status ? and(eq(listEntries.userId, userId), eq(listEntries.status, status)) : eq(listEntries.userId, userId))
     .all()
     .map(({ entry, anime: a }) => ({ ...toEntry(entry), anime: toSummary(a), latestEpisode: airedEpisode(a.malId, a.latestEpisode) }))
+}
+
+export function favoriteIds(userId: number, limit: number): number[] {
+  return db
+    .select({ malId: listEntries.malId })
+    .from(listEntries)
+    .where(and(eq(listEntries.userId, userId), eq(listEntries.favorite, true)))
+    .orderBy(desc(listEntries.score), desc(listEntries.updatedAt))
+    .limit(limit)
+    .all()
+    .map((r) => r.malId)
 }
 
 export function listFacets(userId: number): { years: number[]; types: string[] } {
@@ -74,7 +86,8 @@ export function listCounts(userId: number): ListCounts {
     byStatus[r.status] = r.count
     all += r.count
   }
-  return { all, byStatus }
+  const favorite = db.select({ count: sql<number>`count(*)` }).from(listEntries).where(and(eq(listEntries.userId, userId), eq(listEntries.favorite, true))).get()?.count ?? 0
+  return { all, favorite, byStatus }
 }
 
 function today() {
@@ -113,6 +126,7 @@ export function saveEntry(userId: number, malId: number, input: ListEntryInput, 
     progress,
     score: input.score !== undefined ? input.score : existing?.score ?? null,
     rewatches,
+    favorite: input.favorite ?? existing?.favorite ?? false,
     notes: input.notes !== undefined ? input.notes : existing?.notes ?? null,
     startedAt,
     completedAt,
@@ -143,6 +157,7 @@ export function markWatched(userId: number, malId: number, episode: number, tota
 
 export interface ListFilters {
   status?: ListStatus
+  favorite?: boolean
   q?: string
   type?: string
   genre?: string
@@ -170,6 +185,7 @@ export function filterEntries(items: ListEntryWithAnime[], f: ListFilters): List
   const q = f.q?.trim().toLowerCase()
   const result = items.filter((e) => {
     if (f.status && e.status !== f.status) return false
+    if (f.favorite && !e.favorite) return false
     if (f.type && e.anime.type !== f.type) return false
     if (f.year && e.anime.year !== f.year) return false
     if (f.genre && !e.anime.genres.includes(f.genre)) return false

@@ -1,5 +1,5 @@
 import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query'
-import { EXPORT_FORMATS, LIST_STATUSES, type ListStatus } from '@yoru/shared'
+import { EXPORT_FORMATS, FAVORITE_FILTER, LIST_STATUSES, type ListStatus } from '@yoru/shared'
 import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, EmptyState, Segmented } from '@yoru/ui'
 import { RiDownload2Fill, RiFileDownloadFill } from '@remixicon/react'
 import { useEffect, useMemo, useRef } from 'react'
@@ -90,6 +90,7 @@ export function ListsPage() {
         onChange={(v) => set('status', v)}
         options={[
           { value: 'all', label: t('common.all'), count: first?.counts.all },
+          { value: FAVORITE_FILTER, label: t('lists.favorite'), count: first?.counts.favorite },
           ...LIST_STATUSES.map((s) => ({ value: s, label: t(`status.${s}`), count: first?.counts.byStatus[s] })),
         ]}
       />
@@ -117,6 +118,7 @@ export function ListsPage() {
               progress={e.progress}
               status={e.status}
               rewatches={e.rewatches}
+              favorite={e.favorite}
               userScore={e.score}
               coloredScore
             />

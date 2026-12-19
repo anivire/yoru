@@ -1,6 +1,6 @@
 import type { AnimeSummary, ContinueItem, ListStatus, UpcomingItem } from '@yoru/shared'
 import { Badge, Image, Progress, StarIcon, Tooltip, cn } from '@yoru/ui'
-import { RiArrowLeftSLine, RiBroadcastFill, RiArrowRightSLine, RiCloseLine, RiPlayLargeFill, RiRepeatFill, RiTimeFill } from '@remixicon/react'
+import { RiArrowLeftSLine, RiBroadcastFill, RiArrowRightSLine, RiCloseLine, RiHeart3Fill, RiPlayLargeFill, RiRepeatFill, RiTimeFill } from '@remixicon/react'
 import { useWindowVirtualizer } from '@tanstack/react-virtual'
 import { Children, type CSSProperties, type ReactNode, type RefObject, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -141,6 +141,7 @@ export function AnimeCard({
   ribbon,
   subtitle,
   rewatches,
+  favorite,
   userScore,
   coloredScore,
   href,
@@ -153,6 +154,7 @@ export function AnimeCard({
   ribbon?: ReactNode
   subtitle?: ReactNode
   rewatches?: number
+  favorite?: boolean
   userScore?: number | null
   coloredScore?: boolean
   href?: string
@@ -196,7 +198,17 @@ export function AnimeCard({
           {details ? <div className="line-clamp-2 text-[0.6875rem] leading-snug text-white/80">{details}</div> : null}
         </div>
         {ribbon ? <div className="absolute bottom-2.5 left-2.5 right-2.5 flex flex-wrap items-end gap-1 transition-opacity duration-150 group-hover:opacity-0 [@media(hover:none)]:right-11">{ribbon}</div> : null}
-        {friends.length && !ribbon ? <FriendStack users={friends} className={cn('absolute left-2.5 transition-opacity duration-150 group-hover:opacity-0', withProgress ? 'bottom-7' : 'bottom-2.5')} /> : null}
+        {(friends.length || favorite) && !ribbon ? (
+          <div className={cn('absolute left-2.5 right-11 flex items-center gap-1.5 transition-opacity duration-150 group-hover:opacity-0', withProgress ? 'bottom-7' : 'bottom-2.5')}>
+            {favorite ? (
+              <span className={cn(CHIP, 'mb-0 mr-0 min-w-0 bg-danger text-white')} title={t('lists.favorite')}>
+                <RiHeart3Fill className="size-3 shrink-0" />
+                <span className="truncate @max-[10rem]:sr-only">{t('lists.favorite')}</span>
+              </span>
+            ) : null}
+            {friends.length ? <FriendStack users={friends} /> : null}
+          </div>
+        ) : null}
         {progress !== undefined && total && progress < total ? (
           <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent px-2.5 pb-2.5 pt-6 transition-opacity duration-150 group-hover:opacity-0">
             <div className="h-1.5 overflow-hidden rounded-full bg-white/25">

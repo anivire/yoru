@@ -1,7 +1,7 @@
 import { LIST_STATUSES, type ListEntry, type ListStatus } from '@yoru/shared'
 import { Button, Popover, PopoverClose, PopoverContent, PopoverTrigger, Select, StarIcon, Tooltip, cn } from '@yoru/ui'
 import { EpisodeCount } from './anime-cards'
-import { RiAddFill, RiArrowDownSFill, RiDeleteBin6Fill, RiEdit2Fill, RiRepeatFill, RiSubtractFill } from '@remixicon/react'
+import { RiAddFill, RiArrowDownSFill, RiDeleteBin6Fill, RiEdit2Fill, RiHeart3Fill, RiHeart3Line, RiRepeatFill, RiSubtractFill } from '@remixicon/react'
 import { useTranslation } from 'react-i18next'
 import { useDeleteEntry, useSaveEntry } from '../lib/queries'
 import { STATUS_META, StatusIcon, StatusLabel, TONE_SOLID } from '../lib/list-status'
@@ -34,12 +34,28 @@ function EntryControls({ malId, entry, total, aired }: { malId: number; entry: L
 
   return (
     <div className="flex flex-col gap-2">
-      <Select
-        className="w-full"
-        value={entry.status}
-        onValueChange={(v) => save.mutate({ status: v as ListStatus })}
-        options={LIST_STATUSES.map((s) => ({ value: s, label: <StatusLabel status={s} /> }))}
-      />
+      <div className="flex gap-2">
+        <Select
+          className="min-w-0 flex-1"
+          value={entry.status}
+          onValueChange={(v) => save.mutate({ status: v as ListStatus })}
+          options={LIST_STATUSES.map((s) => ({ value: s, label: <StatusLabel status={s} /> }))}
+        />
+        <Tooltip content={entry.favorite ? t('anime.unmarkFavorite') : t('anime.markFavorite')}>
+          <button
+            type="button"
+            aria-pressed={entry.favorite}
+            aria-label={entry.favorite ? t('anime.unmarkFavorite') : t('anime.markFavorite')}
+            onClick={() => save.mutate({ status: entry.status, favorite: !entry.favorite })}
+            className={cn(
+              'grid size-9 shrink-0 cursor-pointer place-items-center rounded-lg bg-field transition-colors hover:bg-field-hover [&_svg]:size-4',
+              entry.favorite ? 'text-danger' : 'text-muted-foreground hover:text-foreground',
+            )}
+          >
+            {entry.favorite ? <RiHeart3Fill /> : <RiHeart3Line />}
+          </button>
+        </Tooltip>
+      </div>
       <div className="grid grid-cols-1 gap-2 min-[22rem]:grid-cols-3">
       <div className="flex h-9 items-center justify-between rounded-lg bg-field">
         <button type="button" aria-label="-1" onClick={() => setProgress(entry.progress - 1)} className="grid h-full w-8 cursor-pointer place-items-center rounded-l-lg text-muted-foreground hover:bg-field-hover hover:text-foreground">

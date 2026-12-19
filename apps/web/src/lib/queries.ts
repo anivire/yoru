@@ -160,6 +160,7 @@ export function useSaveEntry(malId: number) {
       progress: 0,
       score: null,
       rewatches: 0,
+      favorite: false,
       notes: null,
       startedAt: null,
       completedAt: null,

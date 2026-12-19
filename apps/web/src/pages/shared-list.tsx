@@ -1,5 +1,5 @@
 import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query'
-import { LIST_STATUSES, type ListResponse, type ShareKind } from '@yoru/shared'
+import { FAVORITE_FILTER, LIST_STATUSES, type ListResponse, type ShareKind } from '@yoru/shared'
 import { RiBarChart2Fill, RiBookShelfFill } from '@remixicon/react'
 import { EmptyState, Segmented } from '@yoru/ui'
 import { useEffect, useMemo, useRef } from 'react'
@@ -56,6 +56,7 @@ export function ListBrowser({ queryKey, fetchPage, external = false }: { queryKe
         onChange={(v) => set('status', v)}
         options={[
           { value: 'all', label: t('common.all'), count: first?.counts.all },
+          { value: FAVORITE_FILTER, label: t('lists.favorite'), count: first?.counts.favorite },
           ...LIST_STATUSES.map((s) => ({ value: s, label: t(`status.${s}`), count: first?.counts.byStatus[s] })),
         ]}
       />
@@ -81,6 +82,7 @@ export function ListBrowser({ queryKey, fetchPage, external = false }: { queryKe
               progress={e.progress}
               status={e.status}
               rewatches={e.rewatches}
+              favorite={e.favorite}
               userScore={e.score}
               coloredScore
               href={external ? `https://myanimelist.net/anime/${e.malId}` : undefined}

@@ -3,7 +3,7 @@ import path from 'node:path'
 import { and, desc, eq, or, sql } from 'drizzle-orm'
 import { Hono } from 'hono'
 import { z } from 'zod'
-import { type AvatarCrop, LIST_STATUSES, type ListStatus, type PersonCard, type UserProfile } from '@yoru/shared'
+import { type AvatarCrop, LIST_STATUSES, type ListStatus, PROFILE_FAVORITES_MAX, type PersonCard, type UserProfile } from '@yoru/shared'
 import { db, now } from '../db/client'
 import { blocks, friendships, listEntries, users } from '../db/schema'
 import { env } from '../env'
@@ -15,6 +15,7 @@ import { feedPage } from '../services/feed'
 import { recap } from '../services/recap'
 import { userStats } from '../services/stats'
 import { listPage } from './list'
+import { favoriteIds } from '../services/lists'
 
 const SEARCH_LIMIT = 20
 const RECENT_LIMIT = 20
@@ -151,7 +152,7 @@ export const userRoutes = new Hono<AppEnv>()
       friends: canSeeFriends ? friendIds(owner.id).length : 0,
       statuses: canSeeList || canSeeStats ? statusCounts(owner.id) : null,
       banner: hidden ? null : bannerUrl(owner.bannerMalId),
-      favorites: hidden ? [] : summariesFor(owner.favorites),
+      favorites: hidden ? [] : summariesFor(owner.favorites.length ? owner.favorites : favoriteIds(owner.id, PROFILE_FAVORITES_MAX)),
     }
     return c.json(body)
   })

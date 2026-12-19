@@ -2,6 +2,7 @@ import { z } from 'zod'
 
 export const LIST_STATUSES = ['watching', 'planning', 'completed', 'rewatching', 'paused', 'dropped'] as const
 export type ListStatus = (typeof LIST_STATUSES)[number]
+export const FAVORITE_FILTER = 'favorite'
 
 export const ANIME_TYPES = ['tv', 'movie', 'ova', 'ona', 'special', 'music', 'tv_special', 'cm', 'pv'] as const
 export type AnimeType = (typeof ANIME_TYPES)[number]
@@ -205,6 +206,7 @@ export interface ListEntry {
   progress: number
   score: number | null
   rewatches: number
+  favorite: boolean
   notes: string | null
   startedAt: string | null
   completedAt: string | null
@@ -675,6 +677,7 @@ export interface ImportStatus {
 
 export interface ListCounts {
   all: number
+  favorite: number
   byStatus: Record<ListStatus, number>
 }
 
@@ -741,6 +744,7 @@ export const listEntryInputSchema = z.object({
   progress: z.number().int().min(0).max(100000).optional(),
   score: z.number().min(0).max(10).nullable().optional(),
   rewatches: z.number().int().min(0).max(1000).optional(),
+  favorite: z.boolean().optional(),
   notes: z.string().max(4000).nullable().optional(),
   startedAt: z.string().nullable().optional(),
   completedAt: z.string().nullable().optional(),

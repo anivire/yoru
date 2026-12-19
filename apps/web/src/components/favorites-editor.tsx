@@ -1,5 +1,5 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { type AnimeSummary, PROFILE_FAVORITES_MAX, type ProfileSettings, type ProfileUpdate } from '@yoru/shared'
+import { type AnimeSummary, FAVORITE_FILTER, PROFILE_FAVORITES_MAX, type ProfileSettings, type ProfileUpdate } from '@yoru/shared'
 import { Button, Dialog, DialogContent, DialogTrigger, Image, Input, Skeleton, Tooltip, cn, toast } from '@yoru/ui'
 import { RiAddFill, RiCheckFill, RiCloseFill, RiEdit2Fill, RiImageFill, RiSearchFill } from '@remixicon/react'
 import { useDeferredValue, useState } from 'react'
@@ -19,7 +19,7 @@ function Editor({ profile }: { profile: ProfileSettings }) {
   const query = useDeferredValue(q.trim())
   const options = useQuery({
     queryKey: ['list', 'showcase', query],
-    queryFn: () => api.list({ q: query || undefined, sort: 'score', limit: SHOWCASE_SUGGESTIONS }),
+    queryFn: () => api.list({ status: FAVORITE_FILTER, q: query || undefined, sort: 'score', limit: SHOWCASE_SUGGESTIONS }),
     placeholderData: keepPreviousData,
   })
   const save = useMutation({
