@@ -184,8 +184,8 @@ export function ListEditorPanel({ malId, entry, total, aired, notes }: { malId: 
   return notes ? <EntryTabs malId={malId} entry={entry} total={total} aired={aired} /> : <EntryControls malId={malId} entry={entry} total={total} aired={aired} />
 }
 
-export const EDITOR_PANEL_CLASS = 'w-[min(28rem,calc(100vw-2rem))] p-3'
-export const CHOICE_PANEL_CLASS = 'w-56 p-1.5'
+export const EDITOR_PANEL_CLASS = 'flex max-h-[calc(100dvh-1.5rem)] w-[min(28rem,calc(100vw-2rem))] flex-col overflow-y-auto p-3'
+export const CHOICE_PANEL_CLASS = 'max-h-[calc(100dvh-1.5rem)] w-56 overflow-y-auto p-1.5'
 
 export function ListEditor({
   malId,
@@ -217,7 +217,7 @@ export function ListEditor({
         </Button>
         )}
       </PopoverTrigger>
-      <PopoverContent align={compact ? 'center' : 'start'} className={entry ? EDITOR_PANEL_CLASS : 'w-[var(--radix-popover-trigger-width)] min-w-56 p-1.5'}>
+      <PopoverContent align={compact ? 'center' : 'start'} avoidCollisions={false} className={entry ? EDITOR_PANEL_CLASS : 'w-[var(--radix-popover-trigger-width)] min-w-56 p-1.5'}>
         <ListEditorPanel malId={malId} entry={entry} total={total} aired={aired} />
       </PopoverContent>
     </Popover>

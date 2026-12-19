@@ -34,7 +34,7 @@ export function QuickEdit({ malId, className }: { malId: number; className?: str
           <RiEdit2Fill className="size-3.5" />
         </button>
       </PopoverTrigger>
-      <PopoverContent align="end" className={page.data && entry ? EDITOR_PANEL_CLASS : CHOICE_PANEL_CLASS}>
+      <PopoverContent align="end" avoidCollisions={false} className={page.data && entry ? EDITOR_PANEL_CLASS : CHOICE_PANEL_CLASS}>
         {page.data ? (
           <ListEditorPanel malId={malId} entry={entry} total={page.data.anime.episodes} aired={airedLimit(page.data.anime)} notes />
         ) : (
