@@ -466,6 +466,12 @@ export const en: Messages = {
     nothing: 'Nothing found',
     nothingHint: 'Try another title',
     more: 'Load more',
+    lucky: 'Feeling lucky',
+    wheelTitle: 'Random anime',
+    wheelHint: 'Uses the selected filters. Titles from your lists are skipped, except planned ones',
+    spinAgain: 'Spin again',
+    toPlans: 'Plan to watch',
+    open: 'Open',
   },
   order: {
     popularity: 'Popularity',
