@@ -1,7 +1,9 @@
 import { LIST_STATUSES, type ListEntry, type ListStatus } from '@yoru/shared'
-import { Button, Popover, PopoverClose, PopoverContent, PopoverTrigger, Select, StarIcon, Tooltip, cn } from '@yoru/ui'
+import { Button, Popover, PopoverClose, PopoverContent, PopoverTrigger, Segmented, Select, StarIcon, Tooltip, cn } from '@yoru/ui'
+import { QuickNotes, useNoteCount } from './notes'
 import { EpisodeCount } from './anime-cards'
-import { RiAddFill, RiArrowDownSFill, RiDeleteBin6Fill, RiEdit2Fill, RiHeart3Fill, RiHeart3Line, RiRepeatFill, RiSubtractFill } from '@remixicon/react'
+import { RiAddFill, RiArrowDownSFill, RiBookmark3Fill, RiDeleteBin6Fill, RiEdit2Fill, RiHeart3Fill, RiHeart3Line, RiRepeatFill, RiStickyNoteFill, RiSubtractFill } from '@remixicon/react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useDeleteEntry, useSaveEntry } from '../lib/queries'
 import { STATUS_META, StatusIcon, StatusLabel, TONE_SOLID } from '../lib/list-status'
@@ -156,8 +158,30 @@ function StatusChoice({ malId }: { malId: number }) {
   )
 }
 
-export function ListEditorPanel({ malId, entry, total, aired }: { malId: number; entry: ListEntry | null; total: number | null; aired: number | null }) {
-  return entry ? <EntryControls malId={malId} entry={entry} total={total} aired={aired} /> : <StatusChoice malId={malId} />
+function EntryTabs({ malId, entry, total, aired }: { malId: number; entry: ListEntry; total: number | null; aired: number | null }) {
+  const { t } = useTranslation()
+  const [tab, setTab] = useState<'list' | 'notes'>('list')
+  const count = useNoteCount(malId)
+  return (
+    <div className="flex min-h-0 flex-col gap-3">
+      <Segmented
+        size="sm"
+        className="w-full shrink-0 [&>button]:flex-1"
+        value={tab}
+        onChange={setTab}
+        options={[
+          { value: 'list', label: t('anime.inList'), icon: <RiBookmark3Fill /> },
+          { value: 'notes', label: t('notes.title'), icon: <RiStickyNoteFill />, count: count || undefined },
+        ]}
+      />
+      {tab === 'list' ? <EntryControls malId={malId} entry={entry} total={total} aired={aired} /> : <QuickNotes malId={malId} />}
+    </div>
+  )
+}
+
+export function ListEditorPanel({ malId, entry, total, aired, notes }: { malId: number; entry: ListEntry | null; total: number | null; aired: number | null; notes?: boolean }) {
+  if (!entry) return <StatusChoice malId={malId} />
+  return notes ? <EntryTabs malId={malId} entry={entry} total={total} aired={aired} /> : <EntryControls malId={malId} entry={entry} total={total} aired={aired} />
 }
 
 export const EDITOR_PANEL_CLASS = 'w-[min(28rem,calc(100vw-2rem))] p-3'

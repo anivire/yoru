@@ -36,7 +36,7 @@ export function QuickEdit({ malId, className }: { malId: number; className?: str
       </PopoverTrigger>
       <PopoverContent align="end" className={page.data && entry ? EDITOR_PANEL_CLASS : CHOICE_PANEL_CLASS}>
         {page.data ? (
-          <ListEditorPanel malId={malId} entry={entry} total={page.data.anime.episodes} aired={airedLimit(page.data.anime)} />
+          <ListEditorPanel malId={malId} entry={entry} total={page.data.anime.episodes} aired={airedLimit(page.data.anime)} notes />
         ) : (
           <div className="grid h-24 place-items-center">
             <Spinner />
