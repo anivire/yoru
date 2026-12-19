@@ -4,6 +4,7 @@ import {
   EXPORT_FORMATS,
   type ExportFormat,
   FAVORITE_FILTER,
+  type ListMark,
   LIST_STATUSES,
   type ListResponse,
   type ListStatus,
@@ -55,8 +56,12 @@ export const listRoutes = new Hono<AppEnv>()
   .use(requireAuth)
   .get('/', (c) => c.json(listPage(c.get('user').id, (key) => c.req.query(key))))
   .get('/statuses', (c) => {
-    const rows = db.select({ malId: listEntries.malId, status: listEntries.status }).from(listEntries).where(eq(listEntries.userId, c.get('user').id)).all()
-    return c.json(Object.fromEntries(rows.map((r) => [r.malId, r.status as ListStatus])) as Record<number, ListStatus>)
+    const rows = db
+      .select({ malId: listEntries.malId, status: listEntries.status, score: listEntries.score, favorite: listEntries.favorite })
+      .from(listEntries)
+      .where(eq(listEntries.userId, c.get('user').id))
+      .all()
+    return c.json(Object.fromEntries(rows.map(({ malId, ...mark }) => [malId, mark])) as Record<number, ListMark>)
   })
   .get('/export', (c) => {
     const format = c.req.query('format') as ExportFormat

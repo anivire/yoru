@@ -41,8 +41,8 @@ import type {
   Invite,
   ListEntry,
   ListEntryInput,
+  ListMark,
   ListResponse,
-  ListStatus,
   NotificationList,
   ProviderCandidate,
   ProviderMatch,
@@ -149,7 +149,7 @@ export const api = {
 
   list: (params: Record<string, string | number | undefined>) => get<ListResponse>(`/list${qs(params)}`),
   skipTimes: (malId: number, episode: number, length: number) => get<SkipTime[]>(`/anime/${malId}/skip/${episode}?length=${Math.round(length)}`),
-  listStatuses: () => get<Record<number, ListStatus>>('/list/statuses'),
+  listStatuses: () => get<Record<number, ListMark>>('/list/statuses'),
   share: () => get<ShareInfo>('/me/share'),
   createShare: (flags: Partial<Pick<ShareInfo, 'list' | 'stats'>>) => request<ShareInfo>('POST', '/me/share', flags),
   updateShare: (flags: Partial<Pick<ShareInfo, 'list' | 'stats'>>) => request<ShareInfo>('PATCH', '/me/share', flags),

@@ -4,6 +4,12 @@ export const LIST_STATUSES = ['watching', 'planning', 'completed', 'rewatching',
 export type ListStatus = (typeof LIST_STATUSES)[number]
 export const FAVORITE_FILTER = 'favorite'
 
+export interface ListMark {
+  status: ListStatus
+  score: number | null
+  favorite: boolean
+}
+
 export const ANIME_TYPES = ['tv', 'movie', 'ova', 'ona', 'special', 'music', 'tv_special', 'cm', 'pv'] as const
 export type AnimeType = (typeof ANIME_TYPES)[number]
 

@@ -1,4 +1,4 @@
-import type { AnimeSummary, ContinueItem, ListStatus, UpcomingItem } from '@yoru/shared'
+import type { AnimeSummary, ContinueItem, ListMark, ListStatus, UpcomingItem } from '@yoru/shared'
 import { Badge, Image, Progress, StarIcon, Tooltip, cn } from '@yoru/ui'
 import { RiArrowLeftSLine, RiBroadcastFill, RiArrowRightSLine, RiCloseLine, RiHeart3Fill, RiPlayLargeFill, RiRepeatFill, RiTimeFill } from '@remixicon/react'
 import { useWindowVirtualizer } from '@tanstack/react-virtual'
@@ -134,19 +134,21 @@ function StatusChip({ status }: { status: ListStatus }) {
 
 export function AnimeCard({
   anime,
+  mark,
   progress,
-  status,
+  status = mark?.status,
   badge,
   tag,
   ribbon,
   subtitle,
   rewatches,
   favorite,
-  userScore,
-  coloredScore,
+  userScore = mark?.score,
+  coloredScore = Boolean(mark),
   href,
 }: {
   anime: AnimeSummary
+  mark?: ListMark
   progress?: number
   status?: ListStatus
   badge?: ReactNode

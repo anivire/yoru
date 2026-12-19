@@ -149,6 +149,10 @@ function useEntryCache(malId: number) {
   return { client, snapshot, setEntry, run, restore }
 }
 
+export function useListMarks() {
+  return useQuery({ queryKey: keys.listStatuses, queryFn: api.listStatuses, staleTime: 60_000 }).data
+}
+
 export function useSaveEntry(malId: number) {
   const { t } = useTranslation()
   const cache = useEntryCache(malId)
