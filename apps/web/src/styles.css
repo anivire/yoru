@@ -7,6 +7,16 @@
 
 @custom-variant wide (&:where([data-wide], [data-wide] *));
 @custom-variant desk (@media (min-width: 64rem) and (pointer: fine));
+@custom-variant card-hover {
+  @media (hover: hover) {
+    &:is(:where(.group):hover *) {
+      @slot;
+    }
+  }
+  &:is(:where(.group):has([data-card-open]) *) {
+    @slot;
+  }
+}
 
 :root {
   --page-max-setting: 80rem;

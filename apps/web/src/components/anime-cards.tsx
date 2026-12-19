@@ -177,17 +177,17 @@ export function AnimeCard({
       }}
     >
       <CardLink href={href} to={animePath(anime.malId, anime.title)}>
-      <div className="@container relative isolate aspect-[2/3] overflow-hidden rounded-xl bg-muted shadow-sm transition-shadow duration-150 group-hover:shadow-xl group-hover:shadow-black/40">
+      <div className="@container relative isolate aspect-[2/3] overflow-hidden rounded-xl bg-muted shadow-sm transition-shadow duration-150 card-hover:shadow-xl card-hover:shadow-black/40">
         {anime.imageUrl ? (
           <Image
             src={anime.imageUrl}
             alt={anime.title}
             loading="lazy"
             fallback
-            className="absolute inset-0 h-full w-full zoom-layer object-cover transition-transform duration-150 ease-out group-hover:will-change-transform group-hover:[--zoom:1.05]"
+            className="absolute inset-0 h-full w-full zoom-layer object-cover transition-transform duration-150 ease-out card-hover:will-change-transform card-hover:[--zoom:1.05]"
           />
         ) : null}
-        <div className="absolute inset-0 flex flex-col justify-end gap-1.5 bg-gradient-to-t from-black/90 via-black/45 to-transparent p-2.5 pr-11 opacity-0 transition-opacity duration-150 group-hover:opacity-100">
+        <div className="absolute inset-0 flex flex-col justify-end gap-1.5 bg-gradient-to-t from-black/90 via-black/45 to-transparent p-2.5 pr-11 opacity-0 transition-opacity duration-150 card-hover:opacity-100">
           {anime.genres.length ? (
             <div className="flex max-h-[2.75rem] flex-wrap gap-1 overflow-hidden">
               {anime.genres.slice(0, 3).map((g) => (
@@ -199,9 +199,9 @@ export function AnimeCard({
           ) : null}
           {details ? <div className="line-clamp-2 text-[0.6875rem] leading-snug text-white/80">{details}</div> : null}
         </div>
-        {ribbon ? <div className="absolute bottom-2.5 left-2.5 right-2.5 flex flex-wrap items-end gap-1 transition-opacity duration-150 group-hover:opacity-0 [@media(hover:none)]:right-11">{ribbon}</div> : null}
+        {ribbon ? <div className="absolute bottom-2.5 left-2.5 right-2.5 flex flex-wrap items-end gap-1 transition-opacity duration-150 card-hover:opacity-0 [@media(hover:none)]:right-11">{ribbon}</div> : null}
         {(friends.length || favorite) && !ribbon ? (
-          <div className={cn('absolute left-2.5 right-11 flex items-center gap-1.5 transition-opacity duration-150 group-hover:opacity-0', withProgress ? 'bottom-7' : 'bottom-2.5')}>
+          <div className={cn('absolute left-2.5 right-11 flex items-center gap-1.5 transition-opacity duration-150 card-hover:opacity-0', withProgress ? 'bottom-7' : 'bottom-2.5')}>
             {favorite ? (
               <span className={cn(CHIP, 'mb-0 mr-0 min-w-0 bg-danger text-white')} title={t('lists.favorite')}>
                 <RiHeart3Fill className="size-3 shrink-0" />
@@ -212,7 +212,7 @@ export function AnimeCard({
           </div>
         ) : null}
         {progress !== undefined && total && progress < total ? (
-          <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent px-2.5 pb-2.5 pt-6 transition-opacity duration-150 group-hover:opacity-0">
+          <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent px-2.5 pb-2.5 pt-6 transition-opacity duration-150 card-hover:opacity-0">
             <div className="h-1.5 overflow-hidden rounded-full bg-white/25">
               <div className="h-full rounded-full bg-accent shadow-[0_0_8px] shadow-accent/60" style={{ width: `${Math.min(100, (progress / total) * 100)}%` }} />
             </div>
