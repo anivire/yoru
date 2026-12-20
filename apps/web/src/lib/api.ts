@@ -148,6 +148,7 @@ export const api = {
   person: (id: number, page: number) => get<PersonPage>(`/anime/seiyuu/${id}${qs({ page })}`),
   studios: () => get<Studio[]>('/anime/studios'),
   people: (q: string) => get<SeiyuuCard[]>(`/anime/seiyuu${qs({ q })}`),
+  animeStudios: (malId: number) => get<Studio[]>(`/anime/${malId}/studios`),
   popularStudios: () => get<Studio[]>('/anime/studios/popular'),
   studio: (id: number, page: number) => get<StudioPage>(`/anime/studio/${id}${qs({ page })}`),
   screenshots: (malId: number) => get<Screenshot[]>(`/anime/${malId}/screenshots`),

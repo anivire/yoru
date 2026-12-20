@@ -107,6 +107,10 @@ interface ShikiGenre {
 const LOGO_LIMIT = 500
 const logos = new Map<number, { bytes: Uint8Array<ArrayBuffer>; type: string }>()
 
+function toStudio(s: ShikiStudio): Studio {
+  return { id: s.id, name: s.name, imageUrl: shikiUrl(s.image) ? `/api/anime/studio/${s.id}/logo` : null }
+}
+
 function studioRows(): Promise<ShikiStudio[]> {
   if (!sourceEnabled('shikimori')) return disabled()
   return cached('shiki:studios', 7 * 24 * HOUR, () => enqueue<ShikiStudio[]>('/studios'))
@@ -278,7 +282,12 @@ export const shikimori = {
   },
 
   studios(): Promise<Studio[]> {
-    return studioRows().then((rows) => rows.map((s) => ({ id: s.id, name: s.name, imageUrl: shikiUrl(s.image) ? `/api/anime/studio/${s.id}/logo` : null })))
+    return studioRows().then((rows) => rows.map(toStudio))
+  },
+
+  animeStudios(id: number): Promise<Studio[]> {
+    if (!sourceEnabled('shikimori')) return disabled()
+    return cached(`shiki:anime-studios:${id}`, 7 * 24 * HOUR, async () => (await enqueue<{ studios?: ShikiStudio[] }>(`/animes/${id}`)).studios ?? []).then((rows) => rows.map(toStudio))
   },
 
   async studioLogo(id: number): Promise<{ bytes: Uint8Array<ArrayBuffer>; type: string } | null> {

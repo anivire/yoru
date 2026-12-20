@@ -88,6 +88,7 @@ export const animeRoutes = new Hono<AppEnv>()
     const body: AnimePage = { anime: toDetails(row), entry: entry ? toEntry(entry) : null }
     return c.json(body)
   })
+  .get('/:id/studios', async (c) => c.json(sourceEnabled('shikimori') ? await shikimori.animeStudios(intParam(c, 'id')).catch(() => []) : []))
   .get('/:id/episodes', async (c) => {
     const row = await ensureAnime(intParam(c, 'id'))
     return c.json(await episodeList(c.get('user').id, row))

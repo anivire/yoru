@@ -120,9 +120,9 @@ function MobileEntryRow({ anime, entry }: { anime: AnimeDetails; entry: ListEntr
   )
 }
 
-function StudioLinks({ anime, from }: { anime: AnimeDetails; from: string }) {
+function StudioLinks({ anime, names, from }: { anime: AnimeDetails; names: string[]; from: string }) {
   const studios = useStudios()
-  return anime.studios.map((name, i) => {
+  return names.map((name, i) => {
     const studio = studios.find(name)
     return (
       <span key={name}>
@@ -149,9 +149,11 @@ function Header({ anime, entry }: { anime: AnimeDetails; entry: ListEntry | null
   const title = useAnimeTitle()
   const mainTitle = title(anime)
   const secondaryTitle = [anime.title, anime.titleEnglish].find((v) => v && v !== mainTitle) ?? null
+  const shikiStudios = useQuery({ queryKey: ['anime-studios', anime.malId], queryFn: () => api.animeStudios(anime.malId), staleTime: 60 * 60_000, enabled: !anime.studios.length })
+  const studioNames = anime.studios.length ? anime.studios : (shikiStudios.data ?? []).map((s) => s.name)
   const meta = [typeLabel(anime.type), anime.episodes ? `${anime.episodes} ${t('common.episodes')}` : null, anime.duration, seasonLabel(anime)].filter(Boolean)
   const facts = [
-    anime.studios.length ? { label: t('anime.studios'), value: <StudioLinks anime={anime} from={mainTitle} /> } : null,
+    studioNames.length ? { label: t('anime.studios'), value: <StudioLinks anime={anime} names={studioNames} from={mainTitle} /> } : null,
     anime.airedFrom ? { label: t('anime.aired'), value: `${formatDate(anime.airedFrom)}${anime.airedTo ? ` — ${formatDate(anime.airedTo)}` : ''}` } : null,
     anime.rating ? { label: t('anime.rating'), value: anime.rating } : null,
   ].filter((f) => f !== null)
