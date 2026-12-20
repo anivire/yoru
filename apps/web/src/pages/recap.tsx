@@ -1,6 +1,6 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import type { AnimeSummary, RecapData } from '@yoru/shared'
-import { Button, EmptyState, Image, Segmented, Skeleton, cn, toast } from '@yoru/ui'
+import { Button, EmptyState, Image, Segmented, Skeleton, Tooltip, cn, toast } from '@yoru/ui'
 import {
   RiArrowDownLine,
   RiArrowUpLine,
@@ -149,7 +149,9 @@ function Months({ months }: { months: number[] }) {
         <div className="flex h-36 items-end gap-1.5 sm:h-44 sm:gap-2">
           {months.map((count, i) => (
             <div key={i} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1.5">
-              <div className={cn('w-full rounded-t-md rounded-b-sm', i === peak ? 'bg-accent' : 'bg-foreground/[0.12]')} style={{ height: count ? `max(4px, ${(count / max) * 100}%)` : 2 }} title={`${f.month(i + 1)}: ${count}`} />
+              <Tooltip content={`${f.month(i + 1)}: ${count}`}>
+                <div className={cn('w-full rounded-t-md rounded-b-sm', i === peak ? 'bg-accent' : 'bg-foreground/[0.12]')} style={{ height: count ? `max(4px, ${(count / max) * 100}%)` : 2 }} />
+              </Tooltip>
               <span className="text-[0.6875rem] text-subtle-foreground uppercase">{f.month(i + 1, 'narrow')}</span>
             </div>
           ))}

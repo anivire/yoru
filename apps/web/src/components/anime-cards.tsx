@@ -61,21 +61,16 @@ export function Score({
   title?: string
   colored?: boolean
 }) {
-  if (colored) {
-    return (
-      <span
-        title={title}
-        style={{ backgroundColor: scoreColor(value) }}
-        className={cn('inline-flex h-6 items-center gap-1 rounded-full px-2 text-xs font-bold tabular-nums text-neutral-950 shadow-sm shadow-black/20', className)}
-      >
-        <StarIcon className="size-3 fill-current" />
-        {formatScore(value, digits)}
-      </span>
-    )
-  }
-  return (
+  const chip = colored ? (
     <span
-      title={title}
+      style={{ backgroundColor: scoreColor(value) }}
+      className={cn('inline-flex h-6 items-center gap-1 rounded-full px-2 text-xs font-bold tabular-nums text-neutral-950 shadow-sm shadow-black/20', className)}
+    >
+      <StarIcon className="size-3 fill-current" />
+      {formatScore(value, digits)}
+    </span>
+  ) : (
+    <span
       className={cn(
         'inline-flex h-6 items-center gap-1 rounded-full px-2 text-xs font-semibold tabular-nums',
         surface === 'dark' ? 'bg-black/65 text-white' : surface === 'glass' ? GLASS_CHIP : 'bg-field text-foreground',
@@ -86,6 +81,7 @@ export function Score({
       {formatScore(value, digits)}
     </span>
   )
+  return title ? <Tooltip content={title}>{chip}</Tooltip> : chip
 }
 
 export function EpisodeCount({ current, total, className }: { current: number | string; total: number | null | undefined; className?: string }) {
@@ -144,10 +140,12 @@ function StatusChip({ status }: { status: ListStatus }) {
   const { t } = useTranslation()
   const { icon: Icon, tone } = STATUS_META[status]
   return (
-    <span className={cn(CHIP, 'min-w-0', TONE_SOLID[tone])} title={t(`status.${status}`)}>
-      <Icon className="size-3 shrink-0" />
-      <span className="truncate @max-[10rem]:sr-only">{t(`status.${status}`)}</span>
-    </span>
+    <Tooltip content={t(`status.${status}`)}>
+      <span className={cn(CHIP, 'min-w-0', TONE_SOLID[tone])}>
+        <Icon className="size-3 shrink-0" />
+        <span className="truncate @max-[10rem]:sr-only">{t(`status.${status}`)}</span>
+      </span>
+    </Tooltip>
   )
 }
 
@@ -239,10 +237,12 @@ export function AnimeCard({
           {tag}
           {anime.airing && !tag ? (
             <div className="flex overflow-hidden">
-              <span className={cn(CHIP, 'min-w-0 bg-success text-white')} title={t('airing.airing')}>
-                <RiBroadcastFill className="size-3 shrink-0" />
-                <span className="truncate @max-[10rem]:sr-only">{t('airing.airing')}</span>
-              </span>
+              <Tooltip content={t('airing.airing')}>
+                <span className={cn(CHIP, 'min-w-0 bg-success text-white')}>
+                  <RiBroadcastFill className="size-3 shrink-0" />
+                  <span className="truncate @max-[10rem]:sr-only">{t('airing.airing')}</span>
+                </span>
+              </Tooltip>
             </div>
           ) : null}
           {status ? (

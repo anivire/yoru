@@ -1,5 +1,5 @@
 import type { CueName } from '@foleyjs/core'
-import { Button, Card, Segmented, StepSlider, Switch, cn } from '@yoru/ui'
+import { Button, Card, Segmented, StepSlider, Switch, Tooltip, cn } from '@yoru/ui'
 import { RiCursorFill, RiNotification3Fill, RiPlayFill, RiCheckboxCircleFill, type RemixiconComponentType } from '@remixicon/react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -80,9 +80,11 @@ export function SoundsTab() {
                 <span className={cn('block text-sm', !sounds[key] && 'text-muted-foreground')}>{t(`settings.sound.${key}`)}</span>
                 <span className="block text-[0.8125rem] text-muted-foreground">{t(`settings.sound.${key}Hint`)}</span>
               </span>
-              <Button variant="ghost" size="icon-sm" className="rounded-full" data-sound="none" aria-label={t('settings.sound.preview')} title={t('settings.sound.preview')} onClick={() => (sample ? preview(sample) : previewClick(sounds.click))}>
-                <RiPlayFill />
-              </Button>
+              <Tooltip content={t('settings.sound.preview')}>
+                <Button variant="ghost" size="icon-sm" className="rounded-full" data-sound="none" aria-label={t('settings.sound.preview')} onClick={() => (sample ? preview(sample) : previewClick(sounds.click))}>
+                  <RiPlayFill />
+                </Button>
+              </Tooltip>
               <Switch checked={sounds[key]} onCheckedChange={(on) => updateSounds({ [key]: on })} />
             </div>
           ))}

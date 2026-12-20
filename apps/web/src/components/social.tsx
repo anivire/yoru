@@ -66,11 +66,13 @@ export function ReactionBar({ eventId, reactions, comments, onComments, comments
         </Tooltip>
       ))}
       <Popover open={open} onOpenChange={setOpen}>
-        <PopoverTrigger asChild>
-          <Button size="icon-sm" variant="ghost" className="rounded-full" aria-label={t('social.react')} title={t('social.react')}>
-            <RiEmotionFill />
-          </Button>
-        </PopoverTrigger>
+        <Tooltip content={t('social.react')}>
+          <PopoverTrigger asChild>
+            <Button size="icon-sm" variant="ghost" className="rounded-full" aria-label={t('social.react')}>
+              <RiEmotionFill />
+            </Button>
+          </PopoverTrigger>
+        </Tooltip>
         <PopoverContent className="grid w-auto grid-cols-6 gap-1 p-1.5" align="start" side="top">
           {REACTIONS.map((emoji) => {
             const mine = reactions.some((r) => r.emoji === emoji && r.mine)
@@ -212,9 +214,11 @@ export function CommentThread({ target, id, focus = null }: { target: CommentTar
           className="min-h-10 flex-1 resize-none py-2"
           rows={1}
         />
-        <Button type="submit" size="icon" variant="accent" aria-label={t('social.send')} title={t('social.send')} disabled={!text.trim()} loading={add.isPending}>
-          <RiSendPlaneFill />
-        </Button>
+        <Tooltip content={t('social.send')}>
+          <Button type="submit" size="icon" variant="accent" aria-label={t('social.send')} disabled={!text.trim()} loading={add.isPending}>
+            <RiSendPlaneFill />
+          </Button>
+        </Tooltip>
       </form>
     </div>
   )

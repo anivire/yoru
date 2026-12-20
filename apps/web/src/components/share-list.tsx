@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { ShareInfo, ShareKind } from '@yoru/shared'
-import { Button, Input, Popover, PopoverContent, PopoverTrigger, Skeleton, Switch, toast } from '@yoru/ui'
+import { Button, Input, Popover, PopoverContent, PopoverTrigger, Skeleton, Switch, Tooltip, toast } from '@yoru/ui'
 import { RiBarChart2Fill, RiBookShelfFill, RiExternalLinkFill, RiFileCopyFill, RiLinkUnlinkM, RiRefreshFill, RiShareFill } from '@remixicon/react'
 import { useTranslation } from 'react-i18next'
 import { api } from '../lib/api'
@@ -70,11 +70,13 @@ export function ShareButton({ kind }: { kind: ShareKind }) {
               <Button size="icon-sm" variant="accent" aria-label={t('common.copy')} onClick={() => copy(url)}>
                 <RiFileCopyFill />
               </Button>
-              <Button asChild size="icon-sm" variant="secondary" aria-label={t('share.manage.open')} title={t('share.manage.open')}>
-                <a href={url} target="_blank" rel="noreferrer">
-                  <RiExternalLinkFill />
-                </a>
-              </Button>
+              <Tooltip content={t('share.manage.open')}>
+                <Button asChild size="icon-sm" variant="secondary" aria-label={t('share.manage.open')}>
+                  <a href={url} target="_blank" rel="noreferrer">
+                    <RiExternalLinkFill />
+                  </a>
+                </Button>
+              </Tooltip>
             </div>
             {toggles}
             {!share.data?.list && !share.data?.stats ? <p className="text-xs text-danger">{t('share.manage.nothing')}</p> : null}

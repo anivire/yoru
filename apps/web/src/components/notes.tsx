@@ -114,13 +114,17 @@ function NoteCard({ note, malId, focus }: { note: AnimeNote; malId: number; focu
           {(own || user.role === 'admin') && !editing ? (
             <div className="ml-auto flex gap-0.5">
               {own ? (
-                <Button size="icon-sm" variant="ghost" aria-label={t('notes.edit')} title={t('notes.edit')} onClick={() => setEditing(true)}>
-                  <RiEdit2Line />
-                </Button>
+                <Tooltip content={t('notes.edit')}>
+                  <Button size="icon-sm" variant="ghost" aria-label={t('notes.edit')} onClick={() => setEditing(true)}>
+                    <RiEdit2Line />
+                  </Button>
+                </Tooltip>
               ) : null}
-              <Button size="icon-sm" variant="ghost" aria-label={t('notes.delete')} title={t('notes.delete')} loading={remove.isPending} onClick={() => remove.mutate()} className="hover:text-danger">
-                <RiDeleteBin6Line />
-              </Button>
+              <Tooltip content={t('notes.delete')}>
+                <Button size="icon-sm" variant="ghost" aria-label={t('notes.delete')} loading={remove.isPending} onClick={() => remove.mutate()} className="hover:text-danger">
+                  <RiDeleteBin6Line />
+                </Button>
+              </Tooltip>
             </div>
           ) : null}
         </div>

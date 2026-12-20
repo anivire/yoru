@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { Logo, Skeleton, cn } from '@yoru/ui'
+import { Logo, Skeleton, Tooltip, cn } from '@yoru/ui'
 import { RiArrowUpCircleFill, RiExternalLinkLine, RiGithubFill } from '@remixicon/react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -57,6 +57,17 @@ function VersionBadge({ scope, centered }: { scope: 'app' | 'public'; centered?:
   const { t } = useTranslation()
   const data = useVersion(scope)
   if (!data) return <Skeleton className="h-4 w-24 rounded-full" />
+  const update = (
+    <a
+      href={data.compareUrl ?? data.repoUrl}
+      target="_blank"
+      rel="noreferrer"
+      className="inline-flex h-6 items-center gap-1.5 rounded-full bg-accent-soft px-2.5 text-xs font-medium text-accent hover:bg-accent hover:text-accent-foreground"
+    >
+      <RiArrowUpCircleFill className="size-3.5" />
+      {data.latest?.version && data.latest.version !== data.version ? t('version.updateTo', { version: data.latest.version }) : t('version.update')}
+    </a>
+  )
   return (
     <span className="contents">
       <span className="inline-flex items-baseline gap-2 whitespace-nowrap">
@@ -71,16 +82,7 @@ function VersionBadge({ scope, centered }: { scope: 'app' | 'public'; centered?:
       </span>
       {data.updateAvailable ? (
         <span className={cn('flex basis-full', centered && 'justify-center')}>
-          <a
-            href={data.compareUrl ?? data.repoUrl}
-            target="_blank"
-            rel="noreferrer"
-            title={data.latest?.message}
-            className="inline-flex h-6 items-center gap-1.5 rounded-full bg-accent-soft px-2.5 text-xs font-medium text-accent hover:bg-accent hover:text-accent-foreground"
-          >
-            <RiArrowUpCircleFill className="size-3.5" />
-            {data.latest?.version && data.latest.version !== data.version ? t('version.updateTo', { version: data.latest.version }) : t('version.update')}
-          </a>
+          {data.latest?.message ? <Tooltip content={data.latest.message}>{update}</Tooltip> : update}
         </span>
       ) : null}
     </span>

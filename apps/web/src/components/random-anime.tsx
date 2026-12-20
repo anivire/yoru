@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import type { AnimeSummary } from '@yoru/shared'
-import { Button, Dialog, DialogContent, DialogTrigger, Image, Skeleton, Spinner, cn, toast } from '@yoru/ui'
+import { Button, Dialog, DialogContent, DialogTrigger, Image, Skeleton, Spinner, Tooltip, cn, toast } from '@yoru/ui'
 import { RiBookmarkFill, RiDice5Fill, RiExternalLinkLine, RiRefreshLine } from '@remixicon/react'
 import { useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
@@ -50,9 +50,11 @@ function WinnerInfo({ anime }: { anime: AnimeSummary }) {
     <div className="flex w-full min-w-0 flex-col gap-1.5">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <div className="truncate text-[0.9375rem] font-semibold leading-snug" title={main}>
-            {main}
-          </div>
+          <Tooltip content={main}>
+            <div className="truncate text-[0.9375rem] font-semibold leading-snug">
+              {main}
+            </div>
+          </Tooltip>
           <div className="h-4 truncate text-xs text-muted-foreground">{secondary}</div>
         </div>
         {anime.score ? <Score value={anime.score} surface="theme" className="h-6 shrink-0 bg-raised px-2 dark:bg-foreground/[0.1]" /> : null}

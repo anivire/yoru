@@ -35,7 +35,7 @@ import {
   RiUserFill,
   RiUserFollowFill,
 } from '@remixicon/react'
-import { type ReactNode, useDeferredValue, useRef } from 'react'
+import { Fragment, type ReactNode, useDeferredValue, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useParams, useSearchParams } from 'react-router'
 import { Page } from '../components/app-shell'
@@ -173,25 +173,32 @@ function TabNav({ options, value, onChange }: { options: TabOption[]; value: Tab
   return (
     <div ref={ref} role="tablist" aria-orientation="vertical" className="relative -mx-2 mt-3 flex flex-col gap-0.5">
       <span aria-hidden style={indicator} className="pointer-events-none absolute rounded-lg bg-muted duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]" />
-      {options.map((option) => (
-        <button
-          key={option.value}
-          type="button"
-          role="tab"
-          aria-selected={option.value === value}
-          disabled={option.disabled}
-          title={option.title}
-          onClick={() => onChange(option.value)}
-          className={cn(
-            'relative flex h-9 cursor-pointer items-center gap-2.5 rounded-lg px-3 text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-40 [&_svg]:size-4 [&_svg]:shrink-0',
-            option.value === value ? 'font-medium text-foreground' : 'text-muted-foreground enabled:hover:text-foreground',
-          )}
-        >
-          {option.disabled ? <RiLockFill /> : option.icon}
-          <span className="flex-1 truncate text-left">{option.label}</span>
-          {option.count !== undefined ? <span className="text-xs tabular-nums text-subtle-foreground">{option.count}</span> : null}
-        </button>
-      ))}
+      {options.map((option) => {
+        const button = (
+          <button
+            type="button"
+            role="tab"
+            aria-selected={option.value === value}
+            disabled={option.disabled}
+            onClick={() => onChange(option.value)}
+            className={cn(
+              'relative flex h-9 cursor-pointer items-center gap-2.5 rounded-lg px-3 text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-40 [&_svg]:size-4 [&_svg]:shrink-0',
+              option.value === value ? 'font-medium text-foreground' : 'text-muted-foreground enabled:hover:text-foreground',
+            )}
+          >
+            {option.disabled ? <RiLockFill /> : option.icon}
+            <span className="flex-1 truncate text-left">{option.label}</span>
+            {option.count !== undefined ? <span className="text-xs tabular-nums text-subtle-foreground">{option.count}</span> : null}
+          </button>
+        )
+        return option.title ? (
+          <Tooltip key={option.value} content={option.title} side="right">
+            <span className="flex flex-col">{button}</span>
+          </Tooltip>
+        ) : (
+          <Fragment key={option.value}>{button}</Fragment>
+        )
+      })}
     </div>
   )
 }

@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { ProviderMatch } from '@yoru/shared'
-import { Badge, Button, Dialog, DialogContent, DialogTrigger, Image, Input, Spinner, cn } from '@yoru/ui'
+import { Badge, Button, Dialog, DialogContent, DialogTrigger, Image, Input, Spinner, Tooltip, cn } from '@yoru/ui'
 import { RiLinksFill, RiSearchFill } from '@remixicon/react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -27,12 +27,14 @@ export function MatchDialog({ malId, match, defaultQuery }: { malId: number; mat
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button variant="ghost" aria-label={t('player.manualMatch')} title={t('player.manualMatch')} className="h-10 w-10 rounded-xl bg-foreground/[0.05] px-0 @min-[60rem]:w-auto @min-[60rem]:bg-transparent @min-[60rem]:px-3.5">
-          <RiLinksFill />
-          <span className="hidden @min-[60rem]:inline">{t('player.manualMatch')}</span>
-        </Button>
-      </DialogTrigger>
+      <Tooltip content={t('player.manualMatch')}>
+        <DialogTrigger asChild>
+          <Button variant="ghost" aria-label={t('player.manualMatch')} className="h-10 w-10 rounded-xl bg-foreground/[0.05] px-0 @min-[60rem]:w-auto @min-[60rem]:bg-transparent @min-[60rem]:px-3.5">
+            <RiLinksFill />
+            <span className="hidden @min-[60rem]:inline">{t('player.manualMatch')}</span>
+          </Button>
+        </DialogTrigger>
+      </Tooltip>
       <DialogContent title={t('player.matchTitle')} description={t('player.matchHint')} className="w-[min(92vw,36rem)]">
         <div className="flex flex-col gap-3 p-4">
           {match?.providerId ? <div className="text-[0.8125rem] text-muted-foreground">{t('player.matched', { title: match.title })}</div> : null}

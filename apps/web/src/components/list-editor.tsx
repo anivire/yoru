@@ -113,11 +113,13 @@ function EntryControls({ malId, entry, total, aired }: { malId: number; entry: L
         <DateField label={t('anime.startedAt')} value={entry.startedAt} onChange={(v) => save.mutate({ status: entry.status, startedAt: v })} />
         <DateField label={t('anime.completedAt')} value={entry.completedAt} onChange={(v) => save.mutate({ status: entry.status, completedAt: v })} />
       <Popover>
-        <PopoverTrigger asChild>
-          <Button variant="danger" size="icon" aria-label={t('common.remove')} title={t('common.remove')}>
-            <RiDeleteBin6Fill />
-          </Button>
-        </PopoverTrigger>
+        <Tooltip content={t('common.remove')}>
+          <PopoverTrigger asChild>
+            <Button variant="danger" size="icon" aria-label={t('common.remove')}>
+              <RiDeleteBin6Fill />
+            </Button>
+          </PopoverTrigger>
+        </Tooltip>
         <PopoverContent className="w-64 p-3" align="end">
           <p className="text-sm">{t('anime.removeConfirm')}</p>
           <div className="mt-3 flex justify-end gap-2">

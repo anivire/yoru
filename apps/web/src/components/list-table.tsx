@@ -1,5 +1,5 @@
 import type { ListEntryWithAnime } from '@yoru/shared'
-import { Image, Progress, Segmented, StarIcon, cn } from '@yoru/ui'
+import { Image, Progress, Segmented, StarIcon, Tooltip, cn } from '@yoru/ui'
 import { RiLayoutGridFill, RiLayoutRowFill, RiRepeatFill } from '@remixicon/react'
 import { type ReactNode, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -79,10 +79,12 @@ export function ListTable({ items, external }: { items: ListEntryWithAnime[]; ex
                 <div className="mt-0.5 flex min-w-0 items-center gap-1 truncate text-xs text-muted-foreground">
                   {[typeLabel(e.anime.type), e.anime.year].filter(Boolean).join(' · ')}
                   {e.rewatches ? (
-                    <span className="inline-flex items-center gap-0.5" title={t('anime.rewatches')}>
-                      · <RiRepeatFill className="size-3" />
-                      {e.rewatches}
-                    </span>
+                    <Tooltip content={t('anime.rewatches')}>
+                      <span className="inline-flex items-center gap-0.5">
+                        · <RiRepeatFill className="size-3" />
+                        {e.rewatches}
+                      </span>
+                    </Tooltip>
                   ) : null}
                 </div>
               </div>
@@ -105,9 +107,11 @@ export function ListTable({ items, external }: { items: ListEntryWithAnime[]; ex
                 <span className="text-[0.8125rem] text-subtle-foreground">{t('anime.noScore')}</span>
               )}
             </span>
-            <span className="hidden text-right text-xs text-muted-foreground @4xl:block" title={formatDate(e.updatedAt, { dateStyle: 'long', timeStyle: 'short' })}>
-              {formatDate(e.updatedAt)}
-            </span>
+            <Tooltip content={formatDate(e.updatedAt, { dateStyle: 'long', timeStyle: 'short' })}>
+              <span className="hidden text-right text-xs text-muted-foreground @4xl:block">
+                {formatDate(e.updatedAt)}
+              </span>
+            </Tooltip>
           </RowLink>
         ))}
       </div>

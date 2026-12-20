@@ -1,5 +1,5 @@
 import { TITLE_LANGUAGES, type TitleLanguage } from '@yoru/shared'
-import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger, Popover, PopoverContent, PopoverTrigger, Segmented, StepSlider, Switch, cn } from '@yoru/ui'
+import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger, Popover, PopoverContent, PopoverTrigger, Segmented, StepSlider, Switch, Tooltip, cn } from '@yoru/ui'
 import { RiArrowRightSLine, RiCheckLine, RiLockFill, RiPaletteFill } from '@remixicon/react'
 import { type ReactNode, useSyncExternalStore } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -51,12 +51,14 @@ export function TitleLanguageMenu({ className }: { className?: string }) {
   const current = titleLanguage === 'russian' && locked ? 'romaji' : titleLanguage
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button variant="secondary" className={cn('rounded-full px-3', className)} aria-label={t('settings.titleLanguage.title')} title={t('settings.titleLanguage.title')}>
-          <Flag locale={TITLE_FLAGS[current]} />
-          <span className="hidden sm:inline">{t(`settings.titleLanguage.${current}`)}</span>
-        </Button>
-      </DropdownMenuTrigger>
+      <Tooltip content={t('settings.titleLanguage.title')}>
+        <DropdownMenuTrigger asChild>
+          <Button variant="secondary" className={cn('rounded-full px-3', className)} aria-label={t('settings.titleLanguage.title')}>
+            <Flag locale={TITLE_FLAGS[current]} />
+            <span className="hidden sm:inline">{t(`settings.titleLanguage.${current}`)}</span>
+          </Button>
+        </DropdownMenuTrigger>
+      </Tooltip>
       <DropdownMenuContent className="w-48">
         <DropdownMenuLabel>{t('settings.titleLanguage.title')}</DropdownMenuLabel>
         {TITLE_LANGUAGES.map((v) => (
