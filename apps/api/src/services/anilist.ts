@@ -170,6 +170,28 @@ export const anilist = {
     if (!sourceEnabled('anilist')) return Promise.resolve(null)
     return cached(`anilist:extras:v3:${malId}`, (r) => (r.media ? 3 * DAY : MISSING_TTL), async () => ({ media: await request(malId) })).then((r) => r.media)
   },
+  staffSearch(search: string): Promise<{ id: number; name: { full: string | null }; image: { large: string | null } | null; primaryOccupations: string[] | null }[]> {
+    return cached(`anilist:staff-search:${search.toLowerCase()}`, DAY, async () =>
+      (
+        await graphql<{ Page: { staff: { id: number; name: { full: string | null }; image: { large: string | null } | null; primaryOccupations: string[] | null }[] } }>(
+          'query ($search: String) { Page(perPage: 50) { staff(search: $search, sort: [SEARCH_MATCH, FAVOURITES_DESC]) { id name { full } image { large } primaryOccupations } } }',
+          { search },
+        )
+      )?.Page.staff ?? [],
+    )
+  },
+  popularStudios(): Promise<string[]> {
+    return cached('anilist:popular-studios', 7 * DAY, async () =>
+      ((await graphql<{ Page: { studios: { name: string; isAnimationStudio: boolean }[] } }>('{ Page(perPage: 40) { studios(sort: FAVOURITES_DESC) { name isAnimationStudio } } }', {}))?.Page.studios ?? [])
+        .filter((s) => s.isAnimationStudio)
+        .map((s) => s.name),
+    )
+  },
+  studio(name: string): Promise<{ id: number; name: string; siteUrl: string } | null> {
+    return cached(`anilist:studio:${name.toLowerCase()}`, (r) => (r.studio ? 30 * DAY : MISSING_TTL), async () => ({
+      studio: (await graphql<{ Studio: { id: number; name: string; siteUrl: string } | null }>('query ($search: String) { Studio(search: $search) { id name siteUrl } }', { search: name }))?.Studio ?? null,
+    })).then((r) => r.studio)
+  },
   staff(id: number, page: number): Promise<AniListStaff | null> {
     return cached(`anilist:staff:${id}:${page}`, (r) => (r.staff ? 3 * DAY : MISSING_TTL), async () => ({ staff: (await graphql<{ Staff: AniListStaff | null }>(STAFF_QUERY, { id, page }))?.Staff ?? null })).then((r) => r.staff)
   },

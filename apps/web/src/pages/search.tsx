@@ -1,13 +1,17 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { ANIME_TYPES, SEARCH_FEATURES, type SearchFeature } from '@yoru/shared'
-import { Button, EmptyState, Input, Select, cn } from '@yoru/ui'
+import { Button, EmptyState, Image, Input, Select, cn } from '@yoru/ui'
 import { RiBroadcastFill, RiCloseFill, RiSearchFill as SearchIcon, RiSortDesc, RiTvFill } from '@remixicon/react'
-import { useEffect, useRef, useState } from 'react'
+import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router'
-import { AnimeCard, PosterGrid } from '../components/anime-cards'
+import { AnimeCard, PosterGrid, Rail } from '../components/anime-cards'
+import type { Crumb } from '../components/breadcrumbs'
 import { PosterGridSkeleton } from '../components/skeletons'
 import { RandomWheel } from '../components/random-anime'
+import { StudioLogo, studioKey, useStudios } from '../components/studio-logo'
+import { TLink } from '../components/transition-link'
+import { seiyuuPath, studioPath } from '../lib/anime-title'
 import { Page, PageHeader } from '../components/app-shell'
 import { api } from '../lib/api'
 import { useListMarks } from '../lib/queries'
@@ -17,6 +21,70 @@ const ANY = '__any'
 const ORDERS = ['popularity', 'score', 'start_date', 'title', 'members'] as const
 const STATUSES = ['airing', 'complete', 'upcoming'] as const
 const TAG_LIMIT = 16
+const STUDIO_LIMIT = 16
+
+function RailSection({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="mb-8">
+      <h2 className="mb-3 text-xl font-semibold tracking-tight">{title}</h2>
+      <Rail size="poster">{children}</Rail>
+    </section>
+  )
+}
+
+function TileLink({ to, from, label, children }: { to: string; from: Crumb; label: string; children: ReactNode }) {
+  return (
+    <TLink to={to} state={{ from }} className="group flex shrink-0 flex-col gap-2">
+      <div className="overflow-hidden rounded-xl transition-[filter] duration-200 group-hover:brightness-110">{children}</div>
+      <div className="line-clamp-2 px-0.5 text-sm font-medium leading-snug transition-colors group-hover:text-accent">{label}</div>
+    </TLink>
+  )
+}
+
+function useStudioMatches(q: string) {
+  const { list } = useStudios()
+  const popular = useQuery({ queryKey: ['studios', 'popular'], queryFn: api.popularStudios, staleTime: Infinity, enabled: !q })
+  const key = studioKey(q)
+  if (!q) return popular.data ?? []
+  if (key.length < 2) return []
+  const rank = (name: string) => {
+    const k = studioKey(name)
+    return k === key ? 0 : k.startsWith(key) ? 1 : 2
+  }
+  return list
+    .filter((s) => studioKey(s.name).includes(key))
+    .sort((a, b) => rank(a.name) - rank(b.name) || Number(!a.imageUrl) - Number(!b.imageUrl))
+    .slice(0, STUDIO_LIMIT)
+}
+
+function SearchExtras({ q }: { q: string }) {
+  const { t } = useTranslation()
+  const studios = useStudioMatches(q)
+  const people = useQuery({ queryKey: ['people', q], queryFn: () => api.people(q), staleTime: 60 * 60_000, enabled: q.length >= 2 })
+  const from = { label: t('search.title'), to: q ? `/search?q=${encodeURIComponent(q)}` : '/search' }
+  return (
+    <>
+      {q && people.data?.length ? (
+        <RailSection title={t('search.seiyuu')}>
+          {people.data.map((p) => (
+            <TileLink key={p.id} to={seiyuuPath(p.id, p.name)} from={from} label={p.name}>
+              <div className="aspect-[3/4] bg-muted">{p.imageUrl ? <Image src={p.imageUrl} alt="" loading="lazy" fallback className="size-full object-cover" /> : null}</div>
+            </TileLink>
+          ))}
+        </RailSection>
+      ) : null}
+      {studios.length ? (
+        <RailSection title={t('search.studios')}>
+          {studios.map((s) => (
+            <TileLink key={s.id} to={studioPath(s.id, s.name)} from={from} label={s.name}>
+              <StudioLogo studio={s} className="aspect-[4/3] w-full rounded-none text-4xl [&_img]:p-[16%]" />
+            </TileLink>
+          ))}
+        </RailSection>
+      ) : null}
+    </>
+  )
+}
 
 export function SearchPage() {
   const { t } = useTranslation()
@@ -164,6 +232,8 @@ export function SearchPage() {
           </div>
         ) : null}
       </div>
+
+      {filtered ? null : <SearchExtras q={q} />}
 
       <h2 className="mb-4 text-xl font-semibold tracking-tight">{q || filtered ? t('search.results') : t('search.seasonNow')}</h2>
 

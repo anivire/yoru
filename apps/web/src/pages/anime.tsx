@@ -20,10 +20,11 @@ import { useAppearance } from '../lib/appearance'
 import { formatDate, formatDateTime, relativeTime, seasonLabel, typeLabel } from '../lib/format'
 import { cachedEpisodeCount, keys } from '../lib/queries'
 import { useDocumentTitle } from '../lib/title'
-import { animePath, useAnimeTitle } from '../lib/anime-title'
+import { animePath, studioPath, useAnimeTitle } from '../lib/anime-title'
 import { TLink } from '../components/transition-link'
 import { Breadcrumbs } from '../components/breadcrumbs'
 import { AnimeExtrasSections, ScreenshotsSection, WatchOrderSection } from '../components/anime-extras'
+import { StudioLogo, useStudios } from '../components/studio-logo'
 
 const MORE_SPACE = 24
 
@@ -119,6 +120,26 @@ function MobileEntryRow({ anime, entry }: { anime: AnimeDetails; entry: ListEntr
   )
 }
 
+function StudioLinks({ anime, from }: { anime: AnimeDetails; from: string }) {
+  const studios = useStudios()
+  return anime.studios.map((name, i) => {
+    const studio = studios.find(name)
+    return (
+      <span key={name}>
+        {i ? ', ' : null}
+        {studio ? (
+          <TLink to={studioPath(studio.id, studio.name)} state={{ from: { label: from, to: animePath(anime.malId, anime.title) } }} className="inline-flex items-center gap-1.5 align-middle transition-colors hover:text-accent">
+            <StudioLogo studio={studio} className="size-5 rounded text-base" />
+            {name}
+          </TLink>
+        ) : (
+          name
+        )}
+      </span>
+    )
+  })
+}
+
 function Header({ anime, entry }: { anime: AnimeDetails; entry: ListEntry | null }) {
   const { t } = useTranslation()
   const { expandSynopsis } = useAppearance()
@@ -130,7 +151,7 @@ function Header({ anime, entry }: { anime: AnimeDetails; entry: ListEntry | null
   const secondaryTitle = [anime.title, anime.titleEnglish].find((v) => v && v !== mainTitle) ?? null
   const meta = [typeLabel(anime.type), anime.episodes ? `${anime.episodes} ${t('common.episodes')}` : null, anime.duration, seasonLabel(anime)].filter(Boolean)
   const facts = [
-    anime.studios.length ? { label: t('anime.studios'), value: anime.studios.join(', ') } : null,
+    anime.studios.length ? { label: t('anime.studios'), value: <StudioLinks anime={anime} from={mainTitle} /> } : null,
     anime.airedFrom ? { label: t('anime.aired'), value: `${formatDate(anime.airedFrom)}${anime.airedTo ? ` — ${formatDate(anime.airedTo)}` : ''}` } : null,
     anime.rating ? { label: t('anime.rating'), value: anime.rating } : null,
   ].filter((f) => f !== null)

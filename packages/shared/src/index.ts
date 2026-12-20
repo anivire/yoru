@@ -295,6 +295,25 @@ export interface PersonPage {
   hasNextPage: boolean
 }
 
+export interface SeiyuuCard {
+  id: number
+  name: string
+  imageUrl: string | null
+}
+
+export interface Studio {
+  id: number
+  name: string
+  imageUrl: string | null
+}
+
+export interface StudioPage {
+  studio: Studio
+  links: AnimeLink[]
+  items: AnimeSummary[]
+  hasNextPage: boolean
+}
+
 export interface AnimeExtras {
   relations: RelatedAnime[]
   characters: AnimeCharacter[]

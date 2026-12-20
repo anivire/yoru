@@ -77,7 +77,10 @@ export function LinkChips({ children }: { children: ReactNode }) {
 
 export function ServiceLinks({ malId }: { malId: number }) {
   const { data } = useQuery({ queryKey: keys.links(malId), queryFn: () => api.links(malId), staleTime: 60 * 60_000 })
-  const links: AnimeLink[] = data ?? [{ service: 'mal', url: `https://myanimelist.net/anime/${malId}` }]
+  return <ServiceLinkChips links={data ?? [{ service: 'mal', url: `https://myanimelist.net/anime/${malId}` }]} />
+}
+
+export function ServiceLinkChips({ links }: { links: AnimeLink[] }) {
   return (
     <>
       {links.map((link) => (
