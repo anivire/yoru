@@ -200,17 +200,7 @@ export function AnimeCard({
           {details ? <div className="line-clamp-2 text-[0.6875rem] leading-snug text-white/80">{details}</div> : null}
         </div>
         {ribbon ? <div className="absolute bottom-2.5 left-2.5 right-2.5 flex flex-wrap items-end gap-1 transition-opacity duration-150 card-hover:opacity-0 [@media(hover:none)]:right-11">{ribbon}</div> : null}
-        {(friends.length || favorite) && !ribbon ? (
-          <div className={cn('absolute left-2.5 right-11 flex items-center gap-1.5 transition-opacity duration-150 card-hover:opacity-0', withProgress ? 'bottom-7' : 'bottom-2.5')}>
-            {favorite ? (
-              <span className={cn(CHIP, 'mb-0 mr-0 min-w-0 bg-danger text-white')} title={t('lists.favorite')}>
-                <RiHeart3Fill className="size-3 shrink-0" />
-                <span className="truncate @max-[10rem]:sr-only">{t('lists.favorite')}</span>
-              </span>
-            ) : null}
-            {friends.length ? <FriendStack users={friends} /> : null}
-          </div>
-        ) : null}
+        {friends.length && !ribbon ? <FriendStack users={friends} className={cn('absolute left-2.5 transition-opacity duration-150 card-hover:opacity-0', withProgress ? 'bottom-7' : 'bottom-2.5')} /> : null}
         {progress !== undefined && total && progress < total ? (
           <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent px-2.5 pb-2.5 pt-6 transition-opacity duration-150 card-hover:opacity-0">
             <div className="h-1.5 overflow-hidden rounded-full bg-white/25">
@@ -241,12 +231,6 @@ export function AnimeCard({
               <StatusChip status={status} />
             </div>
           ) : null}
-          {tag ? null : rewatches ? (
-            <span className={cn(CHIP, 'bg-black/65 text-white tabular-nums')} title={t('anime.rewatchedTimes', { count: rewatches })}>
-              <RiRepeatFill className="size-3" />
-              {rewatches}
-            </span>
-          ) : null}
         </div>
       </div>
       <div className="min-w-0 px-0.5">
@@ -265,6 +249,28 @@ export function AnimeCard({
           ) : (
             <span className="truncate">{[typeLabel(anime.type), seasonLabel(anime)].filter(Boolean).join(' · ')}</span>
           )}
+          {rewatches ? (
+            <>
+              <span aria-hidden>·</span>
+              <Tooltip content={t('anime.rewatchedTimes', { count: rewatches })}>
+                <span className="inline-flex shrink-0 items-center gap-0.5 tabular-nums">
+                  <RiRepeatFill className="size-3" />
+                  {rewatches}
+                </span>
+              </Tooltip>
+            </>
+          ) : null}
+          {favorite ? (
+            <>
+              <span aria-hidden>·</span>
+              <Tooltip content={t('lists.favorite')}>
+                <span className="inline-flex shrink-0 text-danger">
+                  <RiHeart3Fill className="size-3.5" />
+                  <span className="sr-only">{t('lists.favorite')}</span>
+                </span>
+              </Tooltip>
+            </>
+          ) : null}
         </div>
       </div>
       </CardLink>
