@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import type { AnimeDetails, ListEntry } from '@yoru/shared'
-import { Badge, EmptyState, Image, Lightbox, cn } from '@yoru/ui'
+import { Badge, EmptyState, Image, Lightbox, Skeleton, cn } from '@yoru/ui'
 import { RiCalendarScheduleFill, RiPlayFill } from '@remixicon/react'
 import { EpisodeCount, GLASS_CHIP, Score } from '../components/anime-cards'
 import { useEffect, useRef, useState } from 'react'
@@ -128,7 +128,7 @@ function StudioLinks({ anime, names, from }: { anime: AnimeDetails; names: strin
       <span key={name}>
         {i ? ', ' : null}
         {studio ? (
-          <TLink to={studioPath(studio.id, studio.name)} state={{ from: { label: from, to: animePath(anime.malId, anime.title) } }} className="inline-flex items-center gap-1.5 align-middle transition-colors hover:text-accent">
+          <TLink to={studioPath(studio.id, studio.name)} state={{ from: { label: from, to: animePath(anime.malId, anime.title) } }} className="-my-1 inline-flex items-center gap-1.5 align-middle transition-colors hover:text-accent">
             <StudioLogo studio={studio} className="size-5 rounded text-base" />
             {name}
           </TLink>
@@ -153,7 +153,16 @@ function Header({ anime, entry }: { anime: AnimeDetails; entry: ListEntry | null
   const studioNames = anime.studios.length ? anime.studios : (shikiStudios.data ?? []).map((s) => s.name)
   const meta = [typeLabel(anime.type), anime.episodes ? `${anime.episodes} ${t('common.episodes')}` : null, anime.duration, seasonLabel(anime)].filter(Boolean)
   const facts = [
-    studioNames.length ? { label: t('anime.studios'), value: <StudioLinks anime={anime} names={studioNames} from={mainTitle} /> } : null,
+    studioNames.length
+      ? { label: t('anime.studios'), value: <StudioLinks anime={anime} names={studioNames} from={mainTitle} /> }
+      : shikiStudios.isPending && shikiStudios.fetchStatus !== 'idle'
+        ? { label: t('anime.studios'), value: (
+              <span className="-my-1 inline-flex items-center gap-1.5 align-middle">
+                <Skeleton className="size-5 rounded" />
+                <Skeleton className="h-3.5 w-16 rounded" />
+              </span>
+            ) }
+        : null,
     anime.airedFrom ? { label: t('anime.aired'), value: `${formatDate(anime.airedFrom)}${anime.airedTo ? ` — ${formatDate(anime.airedTo)}` : ''}` } : null,
     anime.rating ? { label: t('anime.rating'), value: anime.rating } : null,
   ].filter((f) => f !== null)
