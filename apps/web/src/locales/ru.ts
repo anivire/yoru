@@ -587,6 +587,7 @@ export const ru = {
     },
     poster: 'Открыть постер',
     yourScore: 'Ваша оценка',
+    userScore: 'Оценка: {{name}}',
     rewatchedTimes_one: 'Пересмотрено {{count}} раз',
     rewatchedTimes_few: 'Пересмотрено {{count}} раза',
     rewatchedTimes_many: 'Пересмотрено {{count}} раз',

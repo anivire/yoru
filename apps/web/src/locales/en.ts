@@ -589,6 +589,7 @@ export const en: Messages = {
     },
     poster: 'Open poster',
     yourScore: 'Your score',
+    userScore: "{{name}}'s score",
     rewatchedTimes_one: 'Rewatched {{count}} time',
     rewatchedTimes_few: 'Rewatched {{count}} times',
     rewatchedTimes_many: 'Rewatched {{count}} times',

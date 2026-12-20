@@ -161,7 +161,7 @@ function Months({ months }: { months: number[] }) {
   )
 }
 
-function Top({ top }: { top: RecapData['top'] }) {
+function Top({ top, scoreTitle }: { top: RecapData['top']; scoreTitle?: string }) {
   const { t } = useTranslation()
   if (!top.length) return null
   return (
@@ -170,7 +170,7 @@ function Top({ top }: { top: RecapData['top'] }) {
         {top.map((item, i) => (
           <div key={item.anime.malId} className="relative">
             <span className={cn('pointer-events-none absolute -left-1.5 -top-1.5 z-10 grid size-7 place-items-center rounded-full text-xs font-bold tabular-nums shadow-md', i === 0 ? 'bg-accent text-accent-foreground' : 'bg-popover text-foreground')}>{i + 1}</span>
-            <AnimeCard anime={item.anime} userScore={item.score} coloredScore subtitle={t('recap.episodesShort', { count: item.episodes })} />
+            <AnimeCard anime={item.anime} userScore={item.score} scoreTitle={scoreTitle} coloredScore subtitle={t('recap.episodesShort', { count: item.episodes })} />
           </div>
         ))}
       </div>
@@ -373,7 +373,7 @@ export function RecapView({ data, username, self, name }: { data: RecapData; use
       <Hero data={data} self={self} name={name} />
       <div className="mt-10">
         <Months months={data.months} />
-        <Top top={data.top} />
+        <Top top={data.top} scoreTitle={self ? undefined : t('anime.userScore', { name })} />
         <Bookends bookends={data.bookends} />
         <Genres data={data} />
         <Critic critic={data.critic} />

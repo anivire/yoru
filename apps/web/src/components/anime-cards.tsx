@@ -161,6 +161,7 @@ export function AnimeCard({
   rewatches,
   favorite,
   userScore = mark?.score,
+  scoreTitle,
   coloredScore = Boolean(mark),
   href,
 }: {
@@ -175,6 +176,7 @@ export function AnimeCard({
   rewatches?: number
   favorite?: boolean
   userScore?: number | null
+  scoreTitle?: string
   coloredScore?: boolean
   href?: string
 }) {
@@ -229,7 +231,7 @@ export function AnimeCard({
           <div className="float-right mr-1">
             {badge ??
               (userScore ? (
-                <Score value={userScore} colored={coloredScore} title={t('anime.yourScore')} className={CHIP_SIZE} />
+                <Score value={userScore} colored={coloredScore} title={scoreTitle ?? t('anime.yourScore')} className={CHIP_SIZE} />
               ) : anime.score ? (
                 <Score value={anime.score} className={CHIP_SIZE} />
               ) : null)}
