@@ -3,7 +3,7 @@ import { Button, Popover, PopoverClose, PopoverContent, PopoverTrigger, Segmente
 import { QuickNotes, useNoteCount } from './notes'
 import { EpisodeCount } from './anime-cards'
 import { RiAddFill, RiArrowDownSFill, RiBookmark3Fill, RiDeleteBin6Fill, RiEdit2Fill, RiHeart3Fill, RiHeart3Line, RiRepeatFill, RiStickyNoteFill, RiSubtractFill } from '@remixicon/react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useDeleteEntry, useSaveEntry } from '../lib/queries'
 import { STATUS_META, StatusIcon, StatusLabel, TONE_SOLID } from '../lib/list-status'
@@ -189,6 +189,15 @@ export function ListEditorPanel({ malId, entry, total, aired, notes }: { malId: 
 export const EDITOR_PANEL_CLASS = 'flex max-h-[calc(100dvh-1.5rem)] w-[min(28rem,calc(100vw-2rem))] flex-col overflow-y-auto p-3'
 export const CHOICE_PANEL_CLASS = 'max-h-[calc(100dvh-1.5rem)] w-56 overflow-y-auto p-1.5'
 
+export function panelOffset(trigger: DOMRect | null, rem: number, align: 'start' | 'center' | 'end') {
+  if (!trigger) return 0
+  const gap = 12
+  const viewport = document.documentElement.clientWidth
+  const width = Math.min(rem * parseFloat(getComputedStyle(document.documentElement).fontSize), viewport - 32)
+  const wanted = align === 'start' ? trigger.left : align === 'end' ? trigger.right - width : trigger.left + (trigger.width - width) / 2
+  return Math.min(Math.max(wanted, gap), viewport - width - gap) - trigger.left
+}
+
 export function ListEditor({
   malId,
   entry,
@@ -203,10 +212,12 @@ export function ListEditor({
   compact?: boolean
 }) {
   const { t } = useTranslation()
+  const button = useRef<HTMLButtonElement>(null)
+  const [trigger, setTrigger] = useState<DOMRect | null>(null)
 
   return (
-    <Popover>
-      <PopoverTrigger asChild>
+    <Popover onOpenChange={(open) => open && setTrigger(button.current?.getBoundingClientRect() ?? null)}>
+      <PopoverTrigger asChild ref={button}>
         {compact ? (
           <Button variant="secondary" size="icon-sm" className="rounded-full" aria-label={t('anime.editEntry')}>
             <RiEdit2Fill />
@@ -219,7 +230,7 @@ export function ListEditor({
         </Button>
         )}
       </PopoverTrigger>
-      <PopoverContent align={compact ? 'center' : 'start'} avoidCollisions={false} className={entry ? EDITOR_PANEL_CLASS : 'w-[var(--radix-popover-trigger-width)] min-w-56 p-1.5'}>
+      <PopoverContent align="start" alignOffset={entry ? panelOffset(trigger, 28, compact ? 'center' : 'start') : 0} avoidCollisions={false} className={entry ? EDITOR_PANEL_CLASS : 'w-[var(--radix-popover-trigger-width)] min-w-56 p-1.5'}>
         <ListEditorPanel malId={malId} entry={entry} total={total} aired={aired} />
       </PopoverContent>
     </Popover>
