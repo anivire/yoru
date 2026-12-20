@@ -2,13 +2,16 @@ import { desc, eq, sql } from 'drizzle-orm'
 import { type Context, Hono } from 'hono'
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie'
 import { bodyLimit } from 'hono/body-limit'
-import { IMPORT_PROVIDERS, type ImportProvider, type ImportSource, type ImportStatus } from '@yoru/shared'
+import { IMPORT_PROVIDERS, type ImportProvider, type ImportProgress, type ImportSource, type ImportStatus } from '@yoru/shared'
+import { z } from 'zod'
 import { db } from '../db/client'
 import { imports, watchProgress } from '../db/schema'
 import { env, secureCookies } from '../env'
 import { type AppEnv, requireAuth } from '../lib/auth'
 import { badRequest } from '../lib/http'
-import { applyImport, consumeState, createAuthorizeUrl, fetchProviderList, providerEnabled } from '../services/importers'
+import { parseBody } from '../lib/validate'
+import { animegoProfile, checkAnimegoProfile, fetchAnimegoList } from '../services/animego'
+import { applyImport, consumeState, createAuthorizeUrl, fetchProviderList, type ImportItem, providerEnabled } from '../services/importers'
 import { parseSeanimeExport } from '../services/seanime'
 import { parseYoruExport } from '../services/yoru-import'
 
@@ -20,7 +23,37 @@ function providerParam(value: string): ImportProvider {
   return value as ImportProvider
 }
 
-const running = new Map<number, { provider: ImportProvider; failed: boolean }>()
+interface ImportJob {
+  provider: ImportSource
+  failed: boolean
+  cancelled: boolean
+  progress: ImportProgress | null
+}
+
+const running = new Map<number, ImportJob>()
+
+function startImport(userId: number, provider: ImportSource, load: (onProgress: (progress: ImportProgress) => void) => Promise<ImportItem[]>) {
+  if (running.get(userId)?.failed === false) return
+  const job: ImportJob = { provider, failed: false, cancelled: false, progress: null }
+  running.set(userId, job)
+  load((progress) => {
+    if (job.cancelled) throw new Error('cancelled')
+    job.progress = progress
+  })
+    .then((items) => {
+      if (job.cancelled) return
+      applyImport(userId, provider, items)
+      running.delete(userId)
+    })
+    .catch((error: Error) => {
+      if (job.cancelled) return
+      console.warn(`[import:${provider}]`, error.message)
+      job.failed = true
+      job.progress = null
+    })
+}
+
+const animegoSchema = z.object({ profile: z.string().min(1).max(300) })
 
 const BACK_COOKIE = 'yoru_import_back'
 
@@ -39,6 +72,7 @@ export const importRoutes = new Hono<AppEnv>()
     if (job?.failed) running.delete(userId)
     const body: ImportStatus = {
       running: job && !job.failed ? job.provider : null,
+      progress: job && !job.failed ? job.progress : null,
       failed: job?.failed ? job.provider : null,
       providers: Object.fromEntries(IMPORT_PROVIDERS.map((p) => [p, providerEnabled(p)])) as ImportStatus['providers'],
       last: last
@@ -83,6 +117,21 @@ export const importRoutes = new Hono<AppEnv>()
     })
     return c.json(result)
   })
+  .delete('/running', (c) => {
+    const userId = c.get('user').id
+    const job = running.get(userId)
+    if (job && !job.failed) {
+      job.cancelled = true
+      running.delete(userId)
+    }
+    return c.json({ ok: true })
+  })
+  .post('/animego', async (c) => {
+    const user = animegoProfile((await parseBody(c, animegoSchema)).profile)
+    await checkAnimegoProfile(user)
+    startImport(c.get('user').id, 'animego', (onProgress) => fetchAnimegoList(user, onProgress))
+    return c.json({ ok: true })
+  })
   .get('/:provider/start', (c) => {
     const provider = providerParam(c.req.param('provider'))
     if (!providerEnabled(provider)) badRequest('PROVIDER_NOT_CONFIGURED')
@@ -97,17 +146,6 @@ export const importRoutes = new Hono<AppEnv>()
     if (!code) return c.redirect(backTo(c, { provider, error: c.req.query('error') ?? 'denied' }))
     const saved = consumeState(provider, state)
     if (!saved || saved.userId !== c.get('user').id) return c.redirect(backTo(c, { provider, error: 'state' }))
-    const userId = saved.userId
-    if (running.get(userId)?.failed === false) return c.redirect(backTo(c, { provider, started: '1' }))
-    running.set(userId, { provider, failed: false })
-    fetchProviderList(provider, code, saved.codeVerifier)
-      .then((items) => {
-        applyImport(userId, provider, items)
-        running.delete(userId)
-      })
-      .catch((error: Error) => {
-        console.warn(`[import:${provider}]`, error.message)
-        running.set(userId, { provider, failed: true })
-      })
+    startImport(saved.userId, provider, () => fetchProviderList(provider, code, saved.codeVerifier))
     return c.redirect(backTo(c, { provider, started: '1' }))
   })

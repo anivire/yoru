@@ -7,17 +7,13 @@ import { useTranslation } from 'react-i18next'
 import { useLocation } from 'react-router'
 import { api } from '../lib/api'
 import { seasonLabel, typeLabel } from '../lib/format'
-import { keys } from '../lib/queries'
+import { keys, useListMarks } from '../lib/queries'
 import { AnimeCard, Rail } from './anime-cards'
 import { TLink } from './transition-link'
 import { animePath, seiyuuPath, useAnimeTitle } from '../lib/anime-title'
 import { StatusText } from '../lib/list-status'
 import type { Crumb } from './breadcrumbs'
 import { WatchOrderSkeleton } from './skeletons'
-
-function useListStatuses() {
-  return useQuery({ queryKey: keys.listStatuses, queryFn: api.listStatuses, staleTime: 60_000 }).data
-}
 
 export function useAnimeExtras(malId: number) {
   return useQuery({ queryKey: keys.extras(malId), queryFn: () => api.extras(malId), staleTime: 60 * 60_000 })
@@ -40,7 +36,7 @@ const WATCH_ORDER_PREVIEW = 6
 export function WatchOrderSection({ malId, className }: { malId: number; className?: string }) {
   const { t } = useTranslation()
   const { data, isPending } = useQuery({ queryKey: keys.franchise(malId), queryFn: () => api.franchise(malId), staleTime: 60 * 60_000 })
-  const statuses = useListStatuses()
+  const statuses = useListMarks()
   const [open, setOpen] = useState(false)
   if (isPending) return <WatchOrderSkeleton />
   if (!data) return null
@@ -63,7 +59,7 @@ export function WatchOrderSection({ malId, className }: { malId: number; classNa
         {groups.map((group) => (
           <div key={group[0]!.anime.malId} className="flex break-inside-avoid flex-col gap-0.5 pb-0.5">
             {group.map((entry) => (
-              <WatchOrderRow key={entry.anime.malId} entry={entry} number={numbers.get(entry.anime.malId)} current={entry.anime.malId === malId} status={statuses?.[entry.anime.malId]} />
+              <WatchOrderRow key={entry.anime.malId} entry={entry} number={numbers.get(entry.anime.malId)} current={entry.anime.malId === malId} status={statuses?.[entry.anime.malId]?.status} />
             ))}
           </div>
         ))}
@@ -125,7 +121,7 @@ function WatchOrderRow({ entry, number, current, status }: { entry: WatchOrderEn
 function RelatedSection({ malId, className }: { malId: number; className?: string }) {
   const { t } = useTranslation()
   const { data } = useAnimeExtras(malId)
-  const statuses = useListStatuses()
+  const statuses = useListMarks()
   if (!data?.relations.length) return null
   return (
     <Section title={t('anime.related')} className={className}>
@@ -134,7 +130,7 @@ function RelatedSection({ malId, className }: { malId: number; className?: strin
           <AnimeCard
             key={`${relation}-${anime.malId}`}
             anime={anime}
-            status={statuses?.[anime.malId]}
+            mark={statuses?.[anime.malId]}
             subtitle={[t(`anime.relation.${relation}`, { defaultValue: relation }), typeLabel(anime.type), anime.year].filter(Boolean).join(' · ')}
           />
         ))}
@@ -232,13 +228,13 @@ function CharactersSection({ malId }: { malId: number }) {
 function RecommendationsSection({ malId }: { malId: number }) {
   const { t } = useTranslation()
   const { data } = useAnimeExtras(malId)
-  const statuses = useListStatuses()
+  const statuses = useListMarks()
   if (!data?.recommendations.length) return null
   return (
     <Section title={t('anime.recommendations')}>
       <Rail size="poster">
         {data.recommendations.map((anime) => (
-          <AnimeCard key={anime.malId} anime={anime} status={statuses?.[anime.malId]} subtitle={[typeLabel(anime.type), seasonLabel(anime)].filter(Boolean).join(' · ')} />
+          <AnimeCard key={anime.malId} anime={anime} mark={statuses?.[anime.malId]} subtitle={[typeLabel(anime.type), seasonLabel(anime)].filter(Boolean).join(' · ')} />
         ))}
       </Rail>
     </Section>

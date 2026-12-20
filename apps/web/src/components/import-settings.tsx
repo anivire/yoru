@@ -1,15 +1,16 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { EXPORT_FORMATS, type ExportFormat, IMPORT_PROVIDERS, type ImportProvider } from '@yoru/shared'
-import { Badge, Button, Card, Code, LogoMark, Spinner, toast } from '@yoru/ui'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { EXPORT_FORMATS, type ExportFormat, IMPORT_PROVIDERS, type ImportSource } from '@yoru/shared'
+import { Badge, Button, Card, Code, Input, LogoMark, Spinner, toast } from '@yoru/ui'
 import { RiAlertFill, RiBracesFill, RiCheckboxCircleFill, RiDownload2Fill, RiFileCodeFill, RiFileExcel2Fill, RiFileUploadFill, RiShieldFill } from '@remixicon/react'
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router'
 import { api } from '../lib/api'
 import { exportFormatName, formatDate } from '../lib/format'
 import { errorMessage, keys, useUser } from '../lib/queries'
-import { SEANIME_LOGO } from '../lib/logos'
+import { ANIMEGO_LOGO, SEANIME_LOGO } from '../lib/logos'
 import { PROVIDER_NAMES, ProviderIcon } from './providers'
+import { IMPORT_NAMES, ImportProgressWidget, useImportStatus } from './import-progress'
 import { Block } from './settings-block'
 import { TLink } from './transition-link'
 
@@ -122,43 +123,70 @@ function SeanimeImport() {
   )
 }
 
+function AnimegoImport({ running }: { running: boolean }) {
+  const { t } = useTranslation()
+  const client = useQueryClient()
+  const [profile, setProfile] = useState('')
+  const start = useMutation({
+    mutationFn: api.importAnimego,
+    onSuccess: () => {
+      setProfile('')
+      void client.invalidateQueries({ queryKey: ['import-status'] })
+    },
+    onError: (e) => toast.error(errorMessage(e, t)),
+  })
+  return (
+    <Card className="flex flex-col gap-4 p-4">
+      <div className="flex min-w-0 flex-col gap-3">
+        <div className="flex items-center gap-3">
+          <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-field">
+            <img src={ANIMEGO_LOGO} alt="" className="size-6 object-contain" />
+          </span>
+          <div className="min-w-0">
+            <div className="font-medium">AnimeGO</div>
+            <p className="text-xs text-muted-foreground">{t('settings.animego.hint')}</p>
+          </div>
+        </div>
+        <p className="text-xs text-muted-foreground">{t('settings.animego.note')}</p>
+      </div>
+      <form
+        className="mt-auto flex flex-col gap-2 sm:flex-row"
+        onSubmit={(e) => {
+          e.preventDefault()
+          if (profile.trim()) start.mutate(profile.trim())
+        }}
+      >
+        <Input value={profile} onChange={(e) => setProfile(e.target.value)} placeholder="https://animego.me/user/123456" inputMode="url" className="h-8 min-w-0 flex-1 text-[0.8125rem]" disabled={running} />
+        <Button type="submit" variant="secondary" size="sm" loading={start.isPending} disabled={running || !profile.trim()}>
+          {running ? <Spinner /> : <RiDownload2Fill />}
+          {running ? t('settings.importRunning') : t('settings.animego.start')}
+        </Button>
+      </form>
+    </Card>
+  )
+}
+
 export function ImportTab({ welcome = false }: { welcome?: boolean }) {
   const { t } = useTranslation()
   const [params, setParams] = useSearchParams()
   const client = useQueryClient()
-  const status = useQuery({ queryKey: ['import-status'], queryFn: api.importStatus, refetchInterval: (q) => (q.state.data?.running ? 2000 : false) })
+  const status = useImportStatus()
   const isAdmin = useUser().role === 'admin'
-  const runningRef = useRef<ImportProvider | null>(null)
 
   useEffect(() => {
-    const provider = params.get('provider') as ImportProvider | null
+    const provider = params.get('provider') as ImportSource | null
     if (!provider) return
-    const name = PROVIDER_NAMES[provider] ?? provider
+    const name = IMPORT_NAMES[provider] ?? provider
     if (params.get('error')) toast.error(t('settings.importFailed', { name }))
-    else if (params.get('started')) {
-      runningRef.current = provider
-      toast(t('settings.importStarted', { name }))
-    }
+    else if (params.get('started')) void client.invalidateQueries({ queryKey: ['import-status'] })
     setParams({}, { replace: true })
   }, [])
-
-  useEffect(() => {
-    const data = status.data
-    if (!data) return
-    const finished = runningRef.current
-    runningRef.current = data.running
-    if (data.failed) toast.error(t('settings.importFailed', { name: PROVIDER_NAMES[data.failed] }))
-    else if (finished && !data.running && data.last) {
-      toast.success(t('settings.importDone', { name: PROVIDER_NAMES[finished], imported: data.last.imported, updated: data.last.updated, skipped: data.last.skipped }))
-      void client.invalidateQueries({ queryKey: ['list'] })
-      void client.invalidateQueries({ queryKey: keys.home })
-    }
-  }, [status.data])
 
   const missing = IMPORT_PROVIDERS.filter((p) => status.data?.providers[p] === false)
 
   return (
     <>
+      {welcome ? <ImportProgressWidget className="bottom-4 md:bottom-6" /> : null}
       <Block title={t('settings.importTitle')} description={t('settings.importHint')}>
         {missing.length === IMPORT_PROVIDERS.length ? (
           <div className="mb-4 flex flex-col gap-3 rounded-xl bg-warning-soft p-4 sm:flex-row sm:items-center">
@@ -228,7 +256,7 @@ export function ImportTab({ welcome = false }: { welcome?: boolean }) {
         </div>
         {status.data?.last ? (
           <p className="mt-3 text-[0.8125rem] text-muted-foreground">
-            {t('settings.lastImport', { name: status.data.last.provider === 'seanime' ? 'Seanime' : status.data.last.provider === 'yoru' ? 'yoru' : PROVIDER_NAMES[status.data.last.provider], date: formatDate(status.data.last.createdAt, { dateStyle: 'medium', timeStyle: 'short' }) })}
+            {t('settings.lastImport', { name: IMPORT_NAMES[status.data.last.provider], date: formatDate(status.data.last.createdAt, { dateStyle: 'medium', timeStyle: 'short' }) })}
           </p>
         ) : null}
       </Block>
@@ -236,6 +264,7 @@ export function ImportTab({ welcome = false }: { welcome?: boolean }) {
         <div className="grid gap-3 lg:grid-cols-2">
           <YoruImport />
           <SeanimeImport />
+          <AnimegoImport running={status.data?.running === 'animego'} />
         </div>
       </Block>
       {welcome ? null : (

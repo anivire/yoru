@@ -108,6 +108,7 @@ export const listEntries = sqliteTable('list_entries', {
   progress: integer('progress').notNull().default(0),
   score: real('score'),
   rewatches: integer('rewatches').notNull().default(0),
+  favorite: integer('favorite', { mode: 'boolean' }).notNull().default(false),
   notes: text('notes'),
   startedAt: text('started_at'),
   completedAt: text('completed_at'),

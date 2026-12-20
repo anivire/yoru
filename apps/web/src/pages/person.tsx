@@ -1,5 +1,5 @@
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
-import type { ListStatus, PersonPage as Person, PersonRole } from '@yoru/shared'
+import { useInfiniteQuery } from '@tanstack/react-query'
+import type { ListMark, PersonPage as Person, PersonRole } from '@yoru/shared'
 import { Button, EmptyState, Image, Lightbox, Skeleton, cn } from '@yoru/ui'
 import { RiGlobalLine } from '@remixicon/react'
 import { useState } from 'react'
@@ -14,7 +14,7 @@ import { AnimeCardSkeleton, TextLine } from '../components/skeletons'
 import { api } from '../lib/api'
 import { useAppearance } from '../lib/appearance'
 import { i18n } from '../lib/i18n'
-import { keys } from '../lib/queries'
+import { useListMarks } from '../lib/queries'
 import { useDocumentTitle } from '../lib/title'
 
 const HEADER_FRAME = 'page-frame px-4 pb-10 pt-4 sm:px-6 sm:pt-(--page-top,2rem)'
@@ -120,12 +120,12 @@ function mergeRoles(list: PersonRole[]) {
   return [...byAnime.values()]
 }
 
-function RoleRow({ role, status }: { role: PersonRole; status?: ListStatus }) {
+function RoleRow({ role, mark }: { role: PersonRole; mark?: ListMark }) {
   const { t } = useTranslation()
   return (
     <div className="flex max-w-full gap-3 rounded-2xl bg-foreground/[0.04] p-3">
-      <div className="w-32 shrink-0 sm:w-36">
-        <AnimeCard anime={role.anime} status={status} />
+      <div className="w-32 shrink-0 sm:w-40">
+        <AnimeCard anime={role.anime} mark={mark} />
       </div>
       <div className="scrollbar-none flex min-w-0 gap-3 overflow-x-auto">
         {role.characters.map((c) => (
@@ -180,7 +180,7 @@ function PersonSkeleton() {
           {Array.from({ length: 12 }, (_, i) => (
             <div key={i} className="flex max-w-full gap-3 overflow-hidden rounded-2xl bg-foreground/[0.04] p-3">
               {Array.from({ length: i % 4 === 1 ? 3 : 2 }, (_, j) => (
-                <div key={j} className={j ? 'w-24 shrink-0 sm:w-28' : 'w-32 shrink-0 sm:w-36'}>
+                <div key={j} className={j ? 'w-24 shrink-0 sm:w-28' : 'w-32 shrink-0 sm:w-40'}>
                   <AnimeCardSkeleton />
                 </div>
               ))}
@@ -207,7 +207,7 @@ export function PersonPage() {
   })
   const first = person.data?.pages[0]
   const roles = mergeRoles(person.data?.pages.flatMap((p) => p.roles) ?? [])
-  const statuses = useQuery({ queryKey: keys.listStatuses, queryFn: api.listStatuses, staleTime: 60_000 }).data
+  const statuses = useListMarks()
   useDocumentTitle(first?.name)
 
   if (person.isPending) return <PersonSkeleton />
@@ -231,7 +231,7 @@ export function PersonPage() {
         {roles.length ? (
           <div className="mt-2 flex flex-wrap gap-4">
             {roles.map((r) => (
-              <RoleRow key={r.anime.malId} role={r} status={statuses?.[r.anime.malId]} />
+              <RoleRow key={r.anime.malId} role={r} mark={statuses?.[r.anime.malId]} />
             ))}
           </div>
         ) : (

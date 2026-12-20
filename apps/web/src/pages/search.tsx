@@ -7,8 +7,10 @@ import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router'
 import { AnimeCard, PosterGrid } from '../components/anime-cards'
 import { PosterGridSkeleton } from '../components/skeletons'
+import { RandomWheel } from '../components/random-anime'
 import { Page, PageHeader } from '../components/app-shell'
 import { api } from '../lib/api'
+import { useListMarks } from '../lib/queries'
 import { useDocumentTitle } from '../lib/title'
 
 const ANY = '__any'
@@ -71,9 +73,11 @@ export function SearchPage() {
     getNextPageParam: (last) => (last.pagination.hasNextPage ? last.pagination.page + 1 : undefined),
   })
 
+  const statuses = useListMarks()
   const items = [...new Map((results.data?.pages.flatMap((p) => p.items) ?? []).map((a) => [a.malId, a])).values()]
   const filtered = Object.values(filters).some(Boolean)
   const features: readonly SearchFeature[] = results.data?.pages[0]?.features ?? SEARCH_FEATURES
+  const randomParams = q || filtered || !features.includes('sort') ? { q, ...filters, sort: params.get('sort') ?? undefined } : { order_by: 'members', sort: 'desc' }
   const [allTags, setAllTags] = useState(false)
   const selectedGenres = (filters.genres ?? '').split(',').filter(Boolean)
   const tags = genres.data ?? []
@@ -129,6 +133,9 @@ export function SearchPage() {
               {t('common.all')}
             </Button>
           ) : null}
+          <div className="flex gap-3 sm:ml-auto">
+            <RandomWheel params={randomParams} />
+          </div>
         </div>
         {tags.length ? (
           <div className="flex flex-wrap gap-1.5">
@@ -170,7 +177,7 @@ export function SearchPage() {
         <>
           <PosterGrid fullRows={results.hasNextPage}>
             {items.map((a) => (
-              <AnimeCard key={a.malId} anime={a} />
+              <AnimeCard key={a.malId} anime={a} mark={statuses?.[a.malId]} />
             ))}
           </PosterGrid>
           {results.hasNextPage ? (

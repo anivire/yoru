@@ -149,6 +149,10 @@ function useEntryCache(malId: number) {
   return { client, snapshot, setEntry, run, restore }
 }
 
+export function useListMarks() {
+  return useQuery({ queryKey: keys.listStatuses, queryFn: api.listStatuses, staleTime: 60_000 }).data
+}
+
 export function useSaveEntry(malId: number) {
   const { t } = useTranslation()
   const cache = useEntryCache(malId)
@@ -160,6 +164,7 @@ export function useSaveEntry(malId: number) {
       progress: 0,
       score: null,
       rewatches: 0,
+      favorite: false,
       notes: null,
       startedAt: null,
       completedAt: null,
@@ -255,6 +260,8 @@ export function errorMessage(error: unknown, t: (key: string) => string): string
     SEANIME_TOO_LARGE: 'settings.seanime.tooLarge',
     YORU_INVALID: 'settings.yoruFile.invalid',
     YORU_EMPTY: 'settings.seanime.empty',
+    ANIMEGO_PROFILE_INVALID: 'settings.animego.invalid',
+    ANIMEGO_NOT_FOUND: 'settings.animego.notFound',
     INVALID_PASSWORD: 'settings.danger.wrongPassword',
     LAST_ADMIN: 'settings.danger.lastAdmin',
     AVATAR_TOO_LARGE: 'profileSettings.avatarTooLarge',

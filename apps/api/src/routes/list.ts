@@ -3,6 +3,8 @@ import { Hono } from 'hono'
 import {
   EXPORT_FORMATS,
   type ExportFormat,
+  FAVORITE_FILTER,
+  type ListMark,
   LIST_STATUSES,
   type ListResponse,
   type ListStatus,
@@ -26,9 +28,11 @@ const MAX_PAGE = 200
 
 export function listPage(userId: number, query: (key: string) => string | undefined): ListResponse {
   const status = query('status') as ListStatus | undefined
+  const favorite = query('status') === FAVORITE_FILTER
   const sort = query('sort') as ListFilters['sort']
   const filters: ListFilters = {
     status: status && LIST_STATUSES.includes(status) ? status : undefined,
+    favorite,
     q: query('q') || undefined,
     type: query('type') || undefined,
     genre: query('genre') || undefined,
@@ -52,8 +56,12 @@ export const listRoutes = new Hono<AppEnv>()
   .use(requireAuth)
   .get('/', (c) => c.json(listPage(c.get('user').id, (key) => c.req.query(key))))
   .get('/statuses', (c) => {
-    const rows = db.select({ malId: listEntries.malId, status: listEntries.status }).from(listEntries).where(eq(listEntries.userId, c.get('user').id)).all()
-    return c.json(Object.fromEntries(rows.map((r) => [r.malId, r.status as ListStatus])) as Record<number, ListStatus>)
+    const rows = db
+      .select({ malId: listEntries.malId, status: listEntries.status, score: listEntries.score, favorite: listEntries.favorite })
+      .from(listEntries)
+      .where(eq(listEntries.userId, c.get('user').id))
+      .all()
+    return c.json(Object.fromEntries(rows.map(({ malId, ...mark }) => [malId, mark])) as Record<number, ListMark>)
   })
   .get('/export', (c) => {
     const format = c.req.query('format') as ExportFormat

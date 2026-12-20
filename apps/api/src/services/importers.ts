@@ -24,6 +24,7 @@ export interface ImportItem {
   progress: number
   score: number | null
   rewatches: number
+  favorite?: boolean
   notes: string | null
   startedAt: string | null
   completedAt: string | null
@@ -365,6 +366,7 @@ export function applyImport(userId: number, provider: ImportSource, items: Impor
         progress: item.progress,
         score: item.score,
         rewatches: item.rewatches,
+        ...(item.favorite ? { favorite: true } : {}),
         notes: item.notes,
         startedAt: item.startedAt,
         completedAt: item.completedAt,

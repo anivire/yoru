@@ -53,6 +53,7 @@ function entryJson(e: ListEntryWithAnime) {
     progress: e.progress,
     score: e.score,
     rewatches: e.rewatches,
+    favorite: e.favorite,
     notes: e.notes,
     startedAt: e.startedAt,
     completedAt: e.completedAt,

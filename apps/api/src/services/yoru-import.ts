@@ -13,6 +13,7 @@ interface YoruEntry {
   progress?: unknown
   score?: unknown
   rewatches?: unknown
+  favorite?: unknown
   notes?: unknown
   startedAt?: unknown
   completedAt?: unknown
@@ -56,6 +57,7 @@ export function parseYoruExport(buffer: Buffer): { items: ImportItem[]; progress
         progress: Math.max(0, Math.trunc(num(e.progress) ?? 0)),
         score: num(e.score),
         rewatches: Math.max(0, Math.trunc(num(e.rewatches) ?? 0)),
+        favorite: e.favorite === true,
         notes: str(e.notes),
         startedAt: date(e.startedAt),
         completedAt: date(e.completedAt),

@@ -254,8 +254,12 @@ export function AnimePage() {
       <Page>
         <WatchOrderSection malId={data.anime.malId} className="mb-12 mt-0" />
         <ScreenshotsSection malId={data.anime.malId} />
-        <h2 className="mb-4 text-xl font-semibold tracking-tight">{t('anime.streaming')}</h2>
-        <WatchSection anime={data.anime} entry={data.entry} />
+        {data.anime.status === 'upcoming' ? null : (
+          <>
+            <h2 className="mb-4 text-xl font-semibold tracking-tight">{t('anime.streaming')}</h2>
+            <WatchSection anime={data.anime} entry={data.entry} />
+          </>
+        )}
         <FriendsOnAnime malId={data.anime.malId} total={data.anime.episodes} />
         <NotesSection malId={data.anime.malId} />
         <AnimeExtrasSections malId={data.anime.malId} />

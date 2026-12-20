@@ -26,17 +26,18 @@ export function QuickEdit({ malId, className }: { malId: number; className?: str
           type="button"
           aria-label={t('anime.editEntry')}
           title={t('anime.editEntry')}
+          data-card-open={open || undefined}
           className={cn(
-            'grid size-7 cursor-pointer place-items-center rounded-lg bg-black/45 text-white opacity-0 transition-[opacity,background-color] hover:bg-black/60 focus-visible:opacity-100 group-hover:opacity-100 data-[state=open]:bg-white/35 data-[state=open]:opacity-100 [@media(hover:none)]:bg-black/55 [@media(hover:none)]:opacity-100',
+            'grid size-7 cursor-pointer place-items-center rounded-lg bg-black/45 text-white opacity-0 transition-[opacity,background-color] hover:bg-black/60 focus-visible:opacity-100 card-hover:opacity-100 data-[state=open]:bg-white/35 data-[state=open]:opacity-100 [@media(hover:none)]:bg-black/55 [@media(hover:none)]:opacity-100',
             className,
           )}
         >
           <RiEdit2Fill className="size-3.5" />
         </button>
       </PopoverTrigger>
-      <PopoverContent align="end" className={page.data && entry ? EDITOR_PANEL_CLASS : CHOICE_PANEL_CLASS}>
+      <PopoverContent align="end" avoidCollisions={false} className={page.data && entry ? EDITOR_PANEL_CLASS : CHOICE_PANEL_CLASS}>
         {page.data ? (
-          <ListEditorPanel malId={malId} entry={entry} total={page.data.anime.episodes} aired={airedLimit(page.data.anime)} />
+          <ListEditorPanel malId={malId} entry={entry} total={page.data.anime.episodes} aired={airedLimit(page.data.anime)} notes />
         ) : (
           <div className="grid h-24 place-items-center">
             <Spinner />

@@ -139,13 +139,10 @@ function NoteCard({ note, malId, focus }: { note: AnimeNote; malId: number; focu
   )
 }
 
-export function NotesSection({ malId }: { malId: number }) {
+function useNotes(malId: number) {
   const { t } = useTranslation()
   const client = useQueryClient()
   const notes = useQuery({ queryKey: ['notes', malId], queryFn: () => api.notes(malId) })
-  const [params] = useSearchParams()
-  const focusNote = Number(params.get('note')) || null
-  const focusComment = Number(params.get('comment')) || null
   const create = useMutation({
     mutationFn: (input: NoteInput) => api.createNote(malId, input),
     onSuccess: () => {
@@ -154,6 +151,38 @@ export function NotesSection({ malId }: { malId: number }) {
     },
     onError: (e) => toast.error(errorMessage(e, t)),
   })
+  return { notes, create }
+}
+
+export function useNoteCount(malId: number) {
+  return useQuery({ queryKey: ['notes', malId], queryFn: () => api.notes(malId) }).data?.length
+}
+
+export function QuickNotes({ malId }: { malId: number }) {
+  const { t } = useTranslation()
+  const { notes, create } = useNotes(malId)
+  return (
+    <div className="flex min-h-0 flex-col gap-3">
+      <NoteForm submitLabel={t('notes.add')} pending={create.isPending} onSubmit={(input) => create.mutate(input)} />
+      <div className="-mx-3 flex max-h-96 min-h-24 flex-1 flex-col gap-2 overflow-y-auto px-3">
+        {notes.isPending ? (
+          <Skeleton className="h-20 shrink-0 rounded-xl" />
+        ) : notes.data?.length ? (
+          notes.data.map((note) => <NoteCard key={note.id} note={note} malId={malId} />)
+        ) : (
+          <p className="px-1 text-sm text-muted-foreground">{t('notes.empty')}</p>
+        )}
+      </div>
+    </div>
+  )
+}
+
+export function NotesSection({ malId }: { malId: number }) {
+  const { t } = useTranslation()
+  const { notes, create } = useNotes(malId)
+  const [params] = useSearchParams()
+  const focusNote = Number(params.get('note')) || null
+  const focusComment = Number(params.get('comment')) || null
   return (
     <Section title={t('notes.title')} hint={t('notes.hint')} icon={<RiStickyNoteFill />}>
       <div className="flex flex-col gap-3">

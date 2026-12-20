@@ -1,15 +1,15 @@
-import type { AnimeSummary, ContinueItem, ListStatus, UpcomingItem } from '@yoru/shared'
+import type { AnimeSummary, ContinueItem, ListMark, ListStatus, UpcomingItem } from '@yoru/shared'
 import { Badge, Image, Progress, StarIcon, Tooltip, cn } from '@yoru/ui'
-import { RiArrowLeftSLine, RiArrowRightSLine, RiCloseLine, RiPlayLargeFill, RiRepeatFill, RiTimeFill } from '@remixicon/react'
+import { RiArrowLeftSLine, RiBroadcastFill, RiArrowRightSLine, RiCloseLine, RiHeart3Fill, RiPlayLargeFill, RiRepeatFill, RiTimeFill } from '@remixicon/react'
 import { useWindowVirtualizer } from '@tanstack/react-virtual'
-import { Children, type CSSProperties, type ReactNode, type RefObject, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Children, type ComponentProps, type CSSProperties, type ReactNode, type RefObject, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { formatTime, relativeTime, seasonLabel, typeLabel } from '../lib/format'
 import { useAppearance } from '../lib/appearance'
 import { QuickEdit } from './quick-edit'
 import { TLink } from './transition-link'
 import { AnimeTitle, animePath } from '../lib/anime-title'
-import { StatusText } from '../lib/list-status'
+import { STATUS_META, TONE_SOLID } from '../lib/list-status'
 import { FriendStack, useFriendsOn } from './friend-titles'
 
 export function Poster({ src, alt, className }: { src: string | null; alt: string; className?: string }) {
@@ -97,6 +97,25 @@ export function EpisodeCount({ current, total, className }: { current: number | 
   )
 }
 
+export function WatchingCard({ progress, ...card }: Omit<ComponentProps<typeof AnimeCard>, 'progress' | 'subtitle'> & { progress: number }) {
+  const { t } = useTranslation()
+  const total = card.anime.episodes
+  return (
+    <div className="flex flex-col gap-1.5">
+      <AnimeCard
+        {...card}
+        subtitle={
+          <>
+            <span className="font-semibold text-accent">{t('feed.episodeShort', { episode: progress })}</span>
+            {total ? ` ${t('feed.ofTotal', { total })}` : null}
+          </>
+        }
+      />
+      <EpisodeBar from={1} to={progress} total={total} />
+    </div>
+  )
+}
+
 const MAX_CELLS = 12
 const WINDOW_CELLS = 10
 
@@ -118,20 +137,37 @@ export function EpisodeBar({ from, to, total }: { from: number; to: number; tota
   )
 }
 
+const CHIP_SIZE = 'h-6 text-[0.6875rem]'
+const CHIP = 'mb-1 mr-1 inline-flex h-6 max-w-full items-center gap-1 rounded-full px-2 align-top text-[0.6875rem] font-semibold'
+
+function StatusChip({ status }: { status: ListStatus }) {
+  const { t } = useTranslation()
+  const { icon: Icon, tone } = STATUS_META[status]
+  return (
+    <span className={cn(CHIP, 'min-w-0', TONE_SOLID[tone])} title={t(`status.${status}`)}>
+      <Icon className="size-3 shrink-0" />
+      <span className="truncate @max-[10rem]:sr-only">{t(`status.${status}`)}</span>
+    </span>
+  )
+}
+
 export function AnimeCard({
   anime,
+  mark,
   progress,
-  status,
+  status = mark?.status,
   badge,
   tag,
   ribbon,
   subtitle,
   rewatches,
-  userScore,
-  coloredScore,
+  favorite,
+  userScore = mark?.score,
+  coloredScore = Boolean(mark),
   href,
 }: {
   anime: AnimeSummary
+  mark?: ListMark
   progress?: number
   status?: ListStatus
   badge?: ReactNode
@@ -139,6 +175,7 @@ export function AnimeCard({
   ribbon?: ReactNode
   subtitle?: ReactNode
   rewatches?: number
+  favorite?: boolean
   userScore?: number | null
   coloredScore?: boolean
   href?: string
@@ -159,17 +196,17 @@ export function AnimeCard({
       }}
     >
       <CardLink href={href} to={animePath(anime.malId, anime.title)}>
-      <div className="relative isolate aspect-[2/3] overflow-hidden rounded-xl bg-muted shadow-sm transition-shadow duration-150 group-hover:shadow-xl group-hover:shadow-black/40">
+      <div className="@container relative isolate aspect-[2/3] overflow-hidden rounded-xl bg-muted shadow-sm transition-shadow duration-150 card-hover:shadow-xl card-hover:shadow-black/40">
         {anime.imageUrl ? (
           <Image
             src={anime.imageUrl}
             alt={anime.title}
             loading="lazy"
             fallback
-            className="absolute inset-0 h-full w-full zoom-layer object-cover transition-transform duration-150 ease-out group-hover:will-change-transform group-hover:[--zoom:1.05]"
+            className="absolute inset-0 h-full w-full zoom-layer object-cover transition-transform duration-150 ease-out card-hover:will-change-transform card-hover:[--zoom:1.05]"
           />
         ) : null}
-        <div className="absolute inset-0 flex flex-col justify-end gap-1.5 bg-gradient-to-t from-black/90 via-black/45 to-transparent p-2.5 pr-11 opacity-0 transition-opacity duration-150 group-hover:opacity-100">
+        <div className="absolute inset-0 flex flex-col justify-end gap-1.5 bg-gradient-to-t from-black/90 via-black/45 to-transparent p-2.5 pr-11 opacity-0 transition-opacity duration-150 card-hover:opacity-100">
           {anime.genres.length ? (
             <div className="flex max-h-[2.75rem] flex-wrap gap-1 overflow-hidden">
               {anime.genres.slice(0, 3).map((g) => (
@@ -181,37 +218,38 @@ export function AnimeCard({
           ) : null}
           {details ? <div className="line-clamp-2 text-[0.6875rem] leading-snug text-white/80">{details}</div> : null}
         </div>
-        {ribbon ? <div className="absolute bottom-2.5 left-2.5 right-2.5 flex flex-wrap items-end gap-1 transition-opacity duration-150 group-hover:opacity-0 [@media(hover:none)]:right-11">{ribbon}</div> : null}
-        {friends.length && !ribbon ? <FriendStack users={friends} className={cn('absolute left-2.5 transition-opacity duration-150 group-hover:opacity-0', withProgress ? 'bottom-7' : 'bottom-2.5')} /> : null}
+        {ribbon ? <div className="absolute bottom-2.5 left-2.5 right-2.5 flex flex-wrap items-end gap-1 transition-opacity duration-150 card-hover:opacity-0 [@media(hover:none)]:right-11">{ribbon}</div> : null}
+        {friends.length && !ribbon ? <FriendStack users={friends} className={cn('absolute left-2.5 transition-opacity duration-150 card-hover:opacity-0', withProgress ? 'bottom-7' : 'bottom-2.5')} /> : null}
         {progress !== undefined && total && progress < total ? (
-          <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent px-2.5 pb-2.5 pt-6 transition-opacity duration-150 group-hover:opacity-0">
+          <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent px-2.5 pb-2.5 pt-6 transition-opacity duration-150 card-hover:opacity-0">
             <div className="h-1.5 overflow-hidden rounded-full bg-white/25">
               <div className="h-full rounded-full bg-accent shadow-[0_0_8px] shadow-accent/60" style={{ width: `${Math.min(100, (progress / total) * 100)}%` }} />
             </div>
           </div>
         ) : null}
-        <div className="absolute inset-x-2 top-2.5 flex items-start justify-between gap-1">
-          <div className="flex flex-wrap gap-1">
-            {tag}
-            {tag ? null : rewatches ? (
-              <Badge size="sm" variant="solid" className="gap-1 bg-black/65 text-white tabular-nums" title={t('anime.rewatchedTimes', { count: rewatches })}>
-                <RiRepeatFill className="size-3" />
-                {rewatches}
-              </Badge>
-            ) : null}
-            {anime.airing && !tag ? (
-              <Badge size="sm" variant="solid" className="bg-black/65 text-white">
-                <span className="size-1.5 rounded-full bg-success" />
-                {t('airing.airing')}
-              </Badge>
-            ) : null}
+        <div className="absolute left-2 right-1 top-2.5 leading-none">
+          <div className="float-right mr-1">
+            {badge ??
+              (userScore ? (
+                <Score value={userScore} colored={coloredScore} title={t('anime.yourScore')} className={CHIP_SIZE} />
+              ) : anime.score ? (
+                <Score value={anime.score} className={CHIP_SIZE} />
+              ) : null)}
           </div>
-          {badge ??
-            (userScore ? (
-              <Score value={userScore} colored={coloredScore} title={t('anime.yourScore')} className="shrink-0" />
-            ) : anime.score ? (
-              <Score value={anime.score} className="shrink-0" />
-            ) : null)}
+          {tag}
+          {anime.airing && !tag ? (
+            <div className="flex overflow-hidden">
+              <span className={cn(CHIP, 'min-w-0 bg-success text-white')} title={t('airing.airing')}>
+                <RiBroadcastFill className="size-3 shrink-0" />
+                <span className="truncate @max-[10rem]:sr-only">{t('airing.airing')}</span>
+              </span>
+            </div>
+          ) : null}
+          {status ? (
+            <div className="flex overflow-hidden">
+              <StatusChip status={status} />
+            </div>
+          ) : null}
         </div>
       </div>
       <div className="min-w-0 px-0.5">
@@ -230,7 +268,28 @@ export function AnimeCard({
           ) : (
             <span className="truncate">{[typeLabel(anime.type), seasonLabel(anime)].filter(Boolean).join(' · ')}</span>
           )}
-          {status ? <StatusText status={status} /> : null}
+          {rewatches ? (
+            <>
+              <span aria-hidden>·</span>
+              <Tooltip content={t('anime.rewatchedTimes', { count: rewatches })}>
+                <span className="inline-flex shrink-0 items-center gap-0.5 tabular-nums">
+                  <RiRepeatFill className="size-3" />
+                  {rewatches}
+                </span>
+              </Tooltip>
+            </>
+          ) : null}
+          {favorite ? (
+            <>
+              <span aria-hidden>·</span>
+              <Tooltip content={t('lists.favorite')}>
+                <span className="inline-flex shrink-0 text-danger">
+                  <RiHeart3Fill className="size-3.5" />
+                  <span className="sr-only">{t('lists.favorite')}</span>
+                </span>
+              </Tooltip>
+            </>
+          ) : null}
         </div>
       </div>
       </CardLink>
@@ -325,8 +384,8 @@ export function PosterGrid({ children, className, fullRows = false }: { children
   const columnsClass = stretch
     ? 'grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] @lg:grid-cols-[repeat(auto-fill,minmax(11rem,1fr))]'
     : narrow
-      ? 'grid-cols-2 @lg:grid-cols-3 @[40rem]:grid-cols-4'
-      : 'grid-cols-2 @lg:grid-cols-3 @[40rem]:grid-cols-4 @4xl:grid-cols-5 @6xl:grid-cols-6'
+      ? 'grid-cols-2 @lg:grid-cols-3 @[43rem]:grid-cols-4'
+      : 'grid-cols-2 @lg:grid-cols-3 @[43rem]:grid-cols-4 @4xl:grid-cols-5 @6xl:grid-cols-6'
   return (
     <div className="@container">
       <div ref={ref} className={cn('grid gap-x-4 gap-y-6', columnsClass, className)}>

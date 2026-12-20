@@ -216,7 +216,7 @@ function GroupEntry({ group, showUser, focus }: { group: Group; showUser: boolea
         <NoteEntry item={first} />
       ) : (
         <>
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-x-3 gap-y-4">
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] sm:grid-cols-[repeat(auto-fill,minmax(10rem,1fr))] gap-x-3 gap-y-4">
             {shown.map((change) => (
               <FeedCard key={change.id} change={change} time={changes.length > 1 ? format.format(new Date(change.at)) : undefined} />
             ))}
@@ -332,7 +332,7 @@ export function FeedSkeleton() {
                   <Skeleton className="h-4 w-44 rounded-md" />
                   <Skeleton className="h-3.5 w-10 rounded-md" />
                 </div>
-                <div className="grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-x-3 gap-y-4">
+                <div className="grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] sm:grid-cols-[repeat(auto-fill,minmax(10rem,1fr))] gap-x-3 gap-y-4">
                   {Array.from({ length: cards }, (_, k) => (
                     <div key={k} className="flex flex-col gap-2">
                       <Skeleton className="aspect-[2/3] rounded-xl" />

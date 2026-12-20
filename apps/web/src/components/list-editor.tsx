@@ -1,7 +1,9 @@
 import { LIST_STATUSES, type ListEntry, type ListStatus } from '@yoru/shared'
-import { Button, Popover, PopoverClose, PopoverContent, PopoverTrigger, Select, StarIcon, Tooltip, cn } from '@yoru/ui'
+import { Button, Popover, PopoverClose, PopoverContent, PopoverTrigger, Segmented, Select, StarIcon, Tooltip, cn } from '@yoru/ui'
+import { QuickNotes, useNoteCount } from './notes'
 import { EpisodeCount } from './anime-cards'
-import { RiAddFill, RiArrowDownSFill, RiDeleteBin6Fill, RiEdit2Fill, RiRepeatFill, RiSubtractFill } from '@remixicon/react'
+import { RiAddFill, RiArrowDownSFill, RiBookmark3Fill, RiDeleteBin6Fill, RiEdit2Fill, RiHeart3Fill, RiHeart3Line, RiRepeatFill, RiStickyNoteFill, RiSubtractFill } from '@remixicon/react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useDeleteEntry, useSaveEntry } from '../lib/queries'
 import { STATUS_META, StatusIcon, StatusLabel, TONE_SOLID } from '../lib/list-status'
@@ -34,12 +36,28 @@ function EntryControls({ malId, entry, total, aired }: { malId: number; entry: L
 
   return (
     <div className="flex flex-col gap-2">
-      <Select
-        className="w-full"
-        value={entry.status}
-        onValueChange={(v) => save.mutate({ status: v as ListStatus })}
-        options={LIST_STATUSES.map((s) => ({ value: s, label: <StatusLabel status={s} /> }))}
-      />
+      <div className="flex gap-2">
+        <Select
+          className="min-w-0 flex-1"
+          value={entry.status}
+          onValueChange={(v) => save.mutate({ status: v as ListStatus })}
+          options={LIST_STATUSES.map((s) => ({ value: s, label: <StatusLabel status={s} /> }))}
+        />
+        <Tooltip content={entry.favorite ? t('anime.unmarkFavorite') : t('anime.markFavorite')}>
+          <button
+            type="button"
+            aria-pressed={entry.favorite}
+            aria-label={entry.favorite ? t('anime.unmarkFavorite') : t('anime.markFavorite')}
+            onClick={() => save.mutate({ status: entry.status, favorite: !entry.favorite })}
+            className={cn(
+              'grid size-9 shrink-0 cursor-pointer place-items-center rounded-lg bg-field transition-colors hover:bg-field-hover [&_svg]:size-4',
+              entry.favorite ? 'text-danger' : 'text-muted-foreground hover:text-foreground',
+            )}
+          >
+            {entry.favorite ? <RiHeart3Fill /> : <RiHeart3Line />}
+          </button>
+        </Tooltip>
+      </div>
       <div className="grid grid-cols-1 gap-2 min-[22rem]:grid-cols-3">
       <div className="flex h-9 items-center justify-between rounded-lg bg-field">
         <button type="button" aria-label="-1" onClick={() => setProgress(entry.progress - 1)} className="grid h-full w-8 cursor-pointer place-items-center rounded-l-lg text-muted-foreground hover:bg-field-hover hover:text-foreground">
@@ -140,12 +158,34 @@ function StatusChoice({ malId }: { malId: number }) {
   )
 }
 
-export function ListEditorPanel({ malId, entry, total, aired }: { malId: number; entry: ListEntry | null; total: number | null; aired: number | null }) {
-  return entry ? <EntryControls malId={malId} entry={entry} total={total} aired={aired} /> : <StatusChoice malId={malId} />
+function EntryTabs({ malId, entry, total, aired }: { malId: number; entry: ListEntry; total: number | null; aired: number | null }) {
+  const { t } = useTranslation()
+  const [tab, setTab] = useState<'list' | 'notes'>('list')
+  const count = useNoteCount(malId)
+  return (
+    <div className="flex min-h-0 flex-col gap-3">
+      <Segmented
+        size="sm"
+        className="w-full shrink-0 [&>button]:flex-1"
+        value={tab}
+        onChange={setTab}
+        options={[
+          { value: 'list', label: t('anime.inList'), icon: <RiBookmark3Fill /> },
+          { value: 'notes', label: t('notes.title'), icon: <RiStickyNoteFill />, count: count || undefined },
+        ]}
+      />
+      {tab === 'list' ? <EntryControls malId={malId} entry={entry} total={total} aired={aired} /> : <QuickNotes malId={malId} />}
+    </div>
+  )
 }
 
-export const EDITOR_PANEL_CLASS = 'w-[min(28rem,calc(100vw-2rem))] p-3'
-export const CHOICE_PANEL_CLASS = 'w-56 p-1.5'
+export function ListEditorPanel({ malId, entry, total, aired, notes }: { malId: number; entry: ListEntry | null; total: number | null; aired: number | null; notes?: boolean }) {
+  if (!entry) return <StatusChoice malId={malId} />
+  return notes ? <EntryTabs malId={malId} entry={entry} total={total} aired={aired} /> : <EntryControls malId={malId} entry={entry} total={total} aired={aired} />
+}
+
+export const EDITOR_PANEL_CLASS = 'flex max-h-[calc(100dvh-1.5rem)] w-[min(28rem,calc(100vw-2rem))] flex-col overflow-y-auto p-3'
+export const CHOICE_PANEL_CLASS = 'max-h-[calc(100dvh-1.5rem)] w-56 overflow-y-auto p-1.5'
 
 export function ListEditor({
   malId,
@@ -177,7 +217,7 @@ export function ListEditor({
         </Button>
         )}
       </PopoverTrigger>
-      <PopoverContent align={compact ? 'center' : 'start'} className={entry ? EDITOR_PANEL_CLASS : 'w-[var(--radix-popover-trigger-width)] min-w-56 p-1.5'}>
+      <PopoverContent align={compact ? 'center' : 'start'} avoidCollisions={false} className={entry ? EDITOR_PANEL_CLASS : 'w-[var(--radix-popover-trigger-width)] min-w-56 p-1.5'}>
         <ListEditorPanel malId={malId} entry={entry} total={total} aired={aired} />
       </PopoverContent>
     </Popover>

@@ -131,7 +131,7 @@ export const anime365 = {
   },
 
   list(params: Record<string, string | number>): Promise<A365Series[]> {
-    const query = { isActive: 1, fields: SERIES_FIELDS, ...params }
+    const query = { ...(params.query ? {} : { isActive: 1 }), fields: SERIES_FIELDS, ...params }
     const key = new URLSearchParams(Object.entries(query).map(([k, v]) => [k, String(v)])).toString()
     return cached(`a365:list:${key}`, HOUR,() => api<A365Series[]>('/series', query))
   },

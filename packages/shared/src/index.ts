@@ -2,6 +2,13 @@ import { z } from 'zod'
 
 export const LIST_STATUSES = ['watching', 'planning', 'completed', 'rewatching', 'paused', 'dropped'] as const
 export type ListStatus = (typeof LIST_STATUSES)[number]
+export const FAVORITE_FILTER = 'favorite'
+
+export interface ListMark {
+  status: ListStatus
+  score: number | null
+  favorite: boolean
+}
 
 export const ANIME_TYPES = ['tv', 'movie', 'ova', 'ona', 'special', 'music', 'tv_special', 'cm', 'pv'] as const
 export type AnimeType = (typeof ANIME_TYPES)[number]
@@ -11,7 +18,7 @@ export type StreamKind = (typeof STREAM_KINDS)[number]
 
 export const IMPORT_PROVIDERS = ['anilist', 'shikimori', 'mal'] as const
 export type ImportProvider = (typeof IMPORT_PROVIDERS)[number]
-export type ImportSource = ImportProvider | 'seanime' | 'yoru'
+export type ImportSource = ImportProvider | 'seanime' | 'yoru' | 'animego'
 
 export const EXPORT_FORMATS = ['yoru', 'json', 'csv', 'mal-xml'] as const
 export type ExportFormat = (typeof EXPORT_FORMATS)[number]
@@ -205,6 +212,7 @@ export interface ListEntry {
   progress: number
   score: number | null
   rewatches: number
+  favorite: boolean
   notes: string | null
   startedAt: string | null
   completedAt: string | null
@@ -656,15 +664,26 @@ export interface ImportResult {
   skipped: number
 }
 
+export interface ImportProgress {
+  stage: 'loading' | 'matching'
+  done: number
+  total: number
+  title: string | null
+  image: string | null
+  missed: number
+}
+
 export interface ImportStatus {
   providers: Record<ImportProvider, boolean>
-  running: ImportProvider | null
-  failed: ImportProvider | null
+  running: ImportSource | null
+  progress: ImportProgress | null
+  failed: ImportSource | null
   last: (ImportResult & { createdAt: string }) | null
 }
 
 export interface ListCounts {
   all: number
+  favorite: number
   byStatus: Record<ListStatus, number>
 }
 
@@ -731,6 +750,7 @@ export const listEntryInputSchema = z.object({
   progress: z.number().int().min(0).max(100000).optional(),
   score: z.number().min(0).max(10).nullable().optional(),
   rewatches: z.number().int().min(0).max(1000).optional(),
+  favorite: z.boolean().optional(),
   notes: z.string().max(4000).nullable().optional(),
   startedAt: z.string().nullable().optional(),
   completedAt: z.string().nullable().optional(),
