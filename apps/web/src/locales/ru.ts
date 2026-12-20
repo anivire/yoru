@@ -470,6 +470,8 @@ export const ru = {
     spinAgain: 'Крутить ещё',
     toPlans: 'В планы',
     open: 'Открыть',
+    noSynopsis: 'Описания пока нет',
+    synopsisFailed: 'Не удалось загрузить описание',
   },
   order: {
     popularity: 'Популярность',

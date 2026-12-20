@@ -472,6 +472,8 @@ export const en: Messages = {
     spinAgain: 'Spin again',
     toPlans: 'Plan to watch',
     open: 'Open',
+    noSynopsis: 'No synopsis yet',
+    synopsisFailed: 'Could not load the synopsis',
   },
   order: {
     popularity: 'Popularity',

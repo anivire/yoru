@@ -138,7 +138,7 @@ export function storedSummaries(items: AnimeInsert[], from: string): AnimeSummar
   const primary = primaryMetadata()?.id
   const seen = new Set<number>()
   const unique = items.filter((item): item is AnimeInsert & { malId: number } => typeof item.malId === 'number' && !seen.has(item.malId) && Boolean(seen.add(item.malId)))
-  for (const item of unique) upsertAnime(item, primary === from ? { details: true, source: from } : { onlyIfMissing: true })
+  for (const item of unique) upsertAnime(item, primary === from && item.synopsis ? { details: true, source: from } : { onlyIfMissing: true })
   const rows = new Map(unique.length ? db.select().from(anime).where(inArray(anime.malId, unique.map((i) => i.malId))).all().map((r) => [r.malId, r]) : [])
   return unique.flatMap((item) => {
     const row = rows.get(item.malId)

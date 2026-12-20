@@ -73,7 +73,9 @@ function WinnerInfo({ anime }: { anime: AnimeSummary }) {
           <TextLine />
           <TextLine bar="w-2/3" />
         </div>
-      ) : null}
+      ) : (
+        <p className="mt-1 text-xs text-subtle-foreground">{details.isError ? t('search.synopsisFailed') : t('search.noSynopsis')}</p>
+      )}
     </div>
   )
 }
