@@ -4,7 +4,7 @@ import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMe
 import { RiDownload2Fill, RiFileDownloadFill } from '@remixicon/react'
 import { useEffect, useMemo, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
-import { AnimeCard, PosterGrid } from '../components/anime-cards'
+import { AnimeCard, PosterGrid, WatchingCard } from '../components/anime-cards'
 import { ListTableSkeleton, PosterGridSkeleton } from '../components/skeletons'
 import { Page, PageHeader } from '../components/app-shell'
 import { ShareButton } from '../components/share-list'
@@ -111,18 +111,22 @@ export function ListsPage() {
         <ListTable items={items} />
       ) : (
         <PosterGrid fullRows={hasNextPage}>
-          {items.map((e) => (
-            <AnimeCard
-              key={e.malId}
-              anime={e.anime}
-              progress={e.progress}
-              status={e.status}
-              rewatches={e.rewatches}
-              favorite={e.favorite}
-              userScore={e.score}
-              coloredScore
-            />
-          ))}
+          {items.map((e) =>
+            rawStatus === 'watching' || rawStatus === 'rewatching' ? (
+              <WatchingCard key={e.malId} anime={e.anime} status={e.status} progress={e.progress} rewatches={e.rewatches} favorite={e.favorite} userScore={e.score} coloredScore />
+            ) : (
+              <AnimeCard
+                key={e.malId}
+                anime={e.anime}
+                progress={e.progress}
+                status={e.status}
+                rewatches={e.rewatches}
+                favorite={e.favorite}
+                userScore={e.score}
+                coloredScore
+              />
+            ),
+          )}
         </PosterGrid>
       )}
       {hasNextPage ? (

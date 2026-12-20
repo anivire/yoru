@@ -2,7 +2,7 @@ import type { AnimeSummary, ContinueItem, ListMark, ListStatus, UpcomingItem } f
 import { Badge, Image, Progress, StarIcon, Tooltip, cn } from '@yoru/ui'
 import { RiArrowLeftSLine, RiBroadcastFill, RiArrowRightSLine, RiCloseLine, RiHeart3Fill, RiPlayLargeFill, RiRepeatFill, RiTimeFill } from '@remixicon/react'
 import { useWindowVirtualizer } from '@tanstack/react-virtual'
-import { Children, type CSSProperties, type ReactNode, type RefObject, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Children, type ComponentProps, type CSSProperties, type ReactNode, type RefObject, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { formatTime, relativeTime, seasonLabel, typeLabel } from '../lib/format'
 import { useAppearance } from '../lib/appearance'
@@ -94,6 +94,25 @@ export function EpisodeCount({ current, total, className }: { current: number | 
       {current}
       <span className="opacity-55">/{total ?? '?'}</span>
     </span>
+  )
+}
+
+export function WatchingCard({ progress, ...card }: Omit<ComponentProps<typeof AnimeCard>, 'progress' | 'subtitle'> & { progress: number }) {
+  const { t } = useTranslation()
+  const total = card.anime.episodes
+  return (
+    <div className="flex flex-col gap-1.5">
+      <AnimeCard
+        {...card}
+        subtitle={
+          <>
+            <span className="font-semibold text-accent">{t('feed.episodeShort', { episode: progress })}</span>
+            {total ? ` ${t('feed.ofTotal', { total })}` : null}
+          </>
+        }
+      />
+      <EpisodeBar from={1} to={progress} total={total} />
+    </div>
   )
 }
 

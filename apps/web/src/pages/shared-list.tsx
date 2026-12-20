@@ -5,7 +5,7 @@ import { EmptyState, Segmented } from '@yoru/ui'
 import { useEffect, useMemo, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useParams, useSearchParams } from 'react-router'
-import { AnimeCard, PosterGrid } from '../components/anime-cards'
+import { AnimeCard, PosterGrid, WatchingCard } from '../components/anime-cards'
 import { PublicShell } from '../components/public-shell'
 import { PosterGridSkeleton } from '../components/skeletons'
 import { api } from '../lib/api'
@@ -75,19 +75,24 @@ export function ListBrowser({ queryKey, fetchPage, external = false }: { queryKe
         <ListTable items={items} external={external} />
       ) : (
         <PosterGrid fullRows={hasNextPage}>
-          {items.map((e) => (
-            <AnimeCard
-              key={e.malId}
-              anime={e.anime}
-              progress={e.progress}
-              status={e.status}
-              rewatches={e.rewatches}
-              favorite={e.favorite}
-              userScore={e.score}
-              coloredScore
-              href={external ? `https://myanimelist.net/anime/${e.malId}` : undefined}
-            />
-          ))}
+          {items.map((e) => {
+            const href = external ? `https://myanimelist.net/anime/${e.malId}` : undefined
+            return status === 'watching' || status === 'rewatching' ? (
+              <WatchingCard key={e.malId} anime={e.anime} status={e.status} progress={e.progress} rewatches={e.rewatches} favorite={e.favorite} userScore={e.score} coloredScore href={href} />
+            ) : (
+              <AnimeCard
+                key={e.malId}
+                anime={e.anime}
+                progress={e.progress}
+                status={e.status}
+                rewatches={e.rewatches}
+                favorite={e.favorite}
+                userScore={e.score}
+                coloredScore
+                href={href}
+              />
+            )
+          })}
         </PosterGrid>
       )}
       {hasNextPage ? (
