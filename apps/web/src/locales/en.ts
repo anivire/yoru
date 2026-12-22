@@ -24,7 +24,7 @@ export const en: Messages = {
   stats: {
     shared: {
       title: "{{name}}'s stats",
-      hint: 'How much and what this user watches',
+      hint: 'Watch time, scores, favourite genres and studios',
     },
     title: 'Stats',
     description: 'How much and what you watch, based on your lists',
@@ -545,7 +545,7 @@ export const en: Messages = {
       open: 'Open in a new tab',
     },
     title: "{{name}}'s list",
-    hint: 'Anime this user is watching, has finished and plans to watch',
+    hint: 'Titles in progress, completed and planned',
     notFound: 'Page unavailable',
     notFoundHint: 'The link is wrong or its owner turned it off',
   },
