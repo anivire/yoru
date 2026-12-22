@@ -5,6 +5,7 @@ import { type AppEnv, requireAuth } from '../lib/auth'
 import { notFound } from '../lib/http'
 import { parseBody } from '../lib/validate'
 import { type RoomClient, activeRooms, createRoom, joinRoom, leaveRoom, roomInfo, setRoomMedia, setRoomPlayback } from '../services/rooms'
+import { toCard } from '../services/social'
 
 const MAX_MESSAGE = 4096
 
@@ -28,7 +29,7 @@ export const roomRoutes = new Hono<AppEnv>()
       let client: RoomClient | null = null
       return {
         onOpen(_event, ws) {
-          client = { member: { id: user.id, username: user.username }, send: (message: RoomServerMessage) => ws.send(JSON.stringify(message)) }
+          client = { member: toCard(user), send: (message: RoomServerMessage) => ws.send(JSON.stringify(message)) }
           if (!joinRoom(id, client)) ws.close(4404, 'ROOM_NOT_FOUND')
         },
         onMessage(event, ws) {

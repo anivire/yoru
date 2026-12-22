@@ -15,6 +15,7 @@ import { type Room, useRoom } from '../lib/rooms'
 import { cue } from '../lib/sounds'
 import { useDocumentTitle } from '../lib/title'
 import { InviteFriendsButton } from '../components/social'
+import { nameOf } from '../components/user-avatar'
 
 function useRoomArrivals(room: Room) {
   const { t } = useTranslation()
@@ -32,7 +33,7 @@ function useRoomArrivals(room: Room) {
     const arrived = room.members.filter((m) => !seen.has(m.id))
     if (!arrived.length) return
     cue('notifications', 'chime')
-    for (const m of arrived) toast(t('room.joined', { name: m.username }))
+    for (const m of arrived) toast(t('room.joined', { name: nameOf(m) }))
   }, [room.status, ids])
 }
 

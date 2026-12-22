@@ -874,10 +874,7 @@ export interface RoomPlayback extends RoomPlaybackInput {
   at: number
 }
 
-export interface RoomMember {
-  id: number
-  username: string
-}
+export type RoomMember = UserCard
 
 export const roomCreateSchema = z.object({ malId: z.number().int().positive(), media: roomMediaSchema })
 
