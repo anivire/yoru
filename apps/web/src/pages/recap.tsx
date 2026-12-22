@@ -31,6 +31,7 @@ import { type ReactNode, useEffect, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { useNavigate, useParams } from 'react-router'
 import { AnimeCard } from '../components/anime-cards'
+import { RecapBackdrop } from '../components/recap-widget'
 import { Page, Section } from '../components/app-shell'
 import { TLink } from '../components/transition-link'
 import { UserAvatar, nameOf } from '../components/user-avatar'
@@ -86,30 +87,25 @@ function Hero({ data, self, name }: { data: RecapData; self: boolean; name: stri
   const { t } = useTranslation()
   const f = useFormat()
   const delta = data.previous?.minutes ? data.minutes / data.previous.minutes - 1 : null
+  const top = data.top.slice(0, 3)
   return (
-    <div className="relative isolate overflow-hidden rounded-3xl bg-surface p-5 sm:p-8">
+    <div className="@container relative isolate overflow-hidden rounded-3xl bg-surface p-5 sm:p-8">
+      <RecapBackdrop top={top} />
       <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(80%_90%_at_0%_100%,color-mix(in_oklab,var(--accent)_30%,transparent),transparent_60%)]" />
-      <div className="grid gap-6 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
-        <div className="min-w-0">
-          <p className="text-xs font-semibold tracking-[0.08em] text-accent uppercase sm:text-[0.8125rem]">{t('recap.title')}</p>
-          <h1 className="mt-2 text-4xl leading-[1.05] font-bold tracking-tight sm:text-5xl">
-            <Trans i18nKey={self ? 'recap.heading' : 'recap.headingOf'} values={{ year: data.year, name }} components={{ y: <span className={ACCENT_TEXT} /> }} />
-          </h1>
-          {data.minutes >= 24 * 60 ? (
-            <p className="mt-4 max-w-xs text-sm text-foreground/80">
-              {t('recap.equivalent', { days: t('recap.days', { count: Math.round(data.minutes / 1440) }), movies: t('recap.movies', { count: Math.round(data.minutes / 110) }) })}
-            </p>
-          ) : null}
-          {data.inProgress ? <p className="mt-3 max-w-xs text-xs text-muted-foreground">{t('recap.inProgress')}</p> : null}
-        </div>
-        <div className="flex items-baseline gap-2.5 sm:flex-col sm:items-end sm:gap-1 sm:text-right">
-          <span className="text-7xl leading-none font-extrabold tracking-tighter sm:text-[7.5rem]">
-            <CountUp value={Math.round(data.minutes / 60)} format={f.number} />
-          </span>
-          <span className="text-base font-medium whitespace-nowrap text-muted-foreground sm:text-lg">{t('recap.hoursBig')}</span>
-        </div>
+      <div className="min-w-0 sm:max-w-[60%]">
+        <p className="text-xs font-semibold tracking-[0.08em] text-accent uppercase sm:text-[0.8125rem]">{t('recap.title')}</p>
+        <h1 className="mt-2 text-4xl leading-[1.05] font-bold tracking-tight sm:text-5xl">
+          <Trans i18nKey={self ? 'recap.heading' : 'recap.headingOf'} values={{ year: data.year, name }} components={{ y: <span className={ACCENT_TEXT} /> }} />
+        </h1>
+        {data.minutes >= 24 * 60 ? (
+          <p className="mt-4 max-w-sm text-sm text-foreground/80">
+            {t('recap.equivalent', { days: t('recap.days', { count: Math.round(data.minutes / 1440) }), movies: t('recap.movies', { count: Math.round(data.minutes / 110) }) })}
+          </p>
+        ) : null}
+        {data.inProgress ? <p className="mt-3 max-w-xs text-xs text-muted-foreground">{t('recap.inProgress')}</p> : null}
       </div>
-      <div className="mt-6 grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
+      <div className="mt-6 grid w-fit grid-cols-[repeat(2,auto)] gap-2 whitespace-nowrap @4xl:flex">
+        <HeroStat icon={<RiTimeFill className="text-accent" />} value={<CountUp value={Math.round(data.minutes / 60)} format={f.number} />} label={t('recap.hours')} />
         <HeroStat icon={<RiPlayCircleFill className="text-accent" />} value={f.number(data.episodes)} label={t('recap.episodesLabel', { count: data.episodes })} />
         <HeroStat icon={<RiStackFill className="text-info" />} value={f.number(data.titles)} label={t('recap.titlesLabel', { count: data.titles })} />
         <HeroStat icon={<RiCheckboxCircleFill className="text-success" />} value={f.number(data.completed)} label={t('recap.completed')} />
@@ -118,7 +114,7 @@ function Hero({ data, self, name }: { data: RecapData; self: boolean; name: stri
             icon={delta > 0 ? <RiArrowUpLine /> : <RiArrowDownLine />}
             value={`${delta > 0 ? '+' : '−'}${f.percent(delta)}`}
             label={t('recap.vsYear', { year: data.previous!.year })}
-            className={delta > 0 ? 'bg-success-soft text-success' : 'bg-danger-soft text-danger'}
+            className={cn('col-span-2', delta > 0 ? 'bg-success-soft text-success' : 'bg-danger-soft text-danger')}
           />
         ) : null}
       </div>
@@ -126,15 +122,13 @@ function Hero({ data, self, name }: { data: RecapData; self: boolean; name: stri
   )
 }
 
-function HeroStat({ icon, value, label, className }: { icon: ReactNode; value: string; label: string; className?: string }) {
+function HeroStat({ icon, value, label, className }: { icon: ReactNode; value: ReactNode; label: string; className?: string }) {
   return (
-    <div className={cn('flex items-center gap-3 rounded-2xl bg-foreground/[0.06] px-4 py-3', className)}>
-      <div className="min-w-0 flex-1">
-        <div className="text-xl leading-tight font-bold tracking-tight tabular-nums sm:text-2xl">{value}</div>
-        <div className={cn('truncate text-xs', className ? 'opacity-80' : 'text-muted-foreground')}>{label}</div>
-      </div>
-      <span className="shrink-0 max-sm:hidden [&_svg]:size-5">{icon}</span>
-    </div>
+    <span className={cn('inline-flex items-center gap-2 rounded-xl bg-surface/90 px-3.5 py-2 text-sm text-muted-foreground [&_svg]:size-[1.125rem] [&_svg]:shrink-0', className && cn(className, '[&_*]:text-current'))}>
+      {icon}
+      <span className="text-lg font-bold tracking-tight text-foreground tabular-nums">{value}</span>
+      {label}
+    </span>
   )
 }
 
@@ -205,12 +199,28 @@ function Genres({ data }: { data: RecapData }) {
 
 function Fact({ icon, tone, title, hint }: { icon: ReactNode; tone: string; title: ReactNode; hint: ReactNode }) {
   return (
-    <div className="flex flex-col gap-2 rounded-xl bg-surface p-4">
-      <span className={cn('grid size-9 place-items-center rounded-xl [&_svg]:size-[1.125rem]', tone)}>{icon}</span>
-      <div>
-        <div className="text-base font-semibold tracking-tight sm:text-lg">{title}</div>
-        <div className="text-[0.8125rem] text-muted-foreground">{hint}</div>
+    <div className="flex items-center gap-3 px-4 py-3">
+      <span className={cn('grid size-9 shrink-0 place-items-center rounded-xl [&_svg]:size-[1.125rem]', tone)}>{icon}</span>
+      <div className="min-w-0">
+        <div className="font-semibold tracking-tight">{title}</div>
+        <div className="truncate text-[0.8125rem] text-muted-foreground">{hint}</div>
       </div>
+    </div>
+  )
+}
+
+function Numbers({ items }: { items: { key: string; value: string; label: string; icon: ReactNode; tone: string }[] }) {
+  return (
+    <div className={cn('grid grid-cols-2 gap-y-4 rounded-xl bg-surface p-4 sm:p-5', items.length === 4 ? 'sm:grid-cols-4' : 'sm:grid-cols-3')}>
+      {items.map((item) => (
+        <div key={item.key} className="min-w-0 px-1">
+          <div className={cn('text-3xl leading-none font-bold tracking-tight tabular-nums', item.tone)}>{item.value}</div>
+          <div className="mt-2 flex items-center gap-1.5 text-[0.8125rem] text-muted-foreground [&_svg]:size-3.5 [&_svg]:shrink-0">
+            <span className={item.tone}>{item.icon}</span>
+            <span className="min-w-0">{item.label}</span>
+          </div>
+        </div>
+      ))}
     </div>
   )
 }
@@ -235,7 +245,7 @@ function Habits({ habits, fresh }: { habits: RecapData['habits']; fresh: RecapDa
   if (!facts.length) return null
   return (
     <Section title={t('recap.habits')} icon={<RiTimeFill />}>
-      <div className="grid grid-cols-2 gap-2 sm:gap-3">{facts}</div>
+      <div className="flex flex-col divide-y divide-foreground/[0.06] rounded-xl bg-surface">{facts}</div>
     </Section>
   )
 }
@@ -292,11 +302,13 @@ function Eras({ eras }: { eras: RecapData['eras'] }) {
   if (!eras) return null
   return (
     <Section title={t('recap.eras')} hint={t('recap.erasHint')} icon={<RiSparkling2Fill />}>
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3">
-        <Fact icon={<RiCalendar2Fill />} tone="bg-accent-soft text-accent" title={String(eras.averageYear)} hint={t('recap.averageYear')} />
-        <Fact icon={<RiHistoryFill />} tone="bg-warning-soft text-warning" title={String(eras.oldest.anime.year ?? '')} hint={t('recap.oldest', { title: title(eras.oldest.anime) })} />
-        <Fact icon={<RiSparkling2Fill />} tone="bg-success-soft text-success" title={`${Math.round(eras.freshShare * 100)}%`} hint={t('recap.freshShare')} />
-      </div>
+      <Numbers
+        items={[
+          { key: 'average', value: String(eras.averageYear), label: t('recap.averageYear'), icon: <RiCalendar2Fill />, tone: 'text-accent' },
+          { key: 'oldest', value: String(eras.oldest.anime.year ?? ''), label: t('recap.oldest', { title: title(eras.oldest.anime) }), icon: <RiHistoryFill />, tone: 'text-warning' },
+          { key: 'fresh', value: `${Math.round(eras.freshShare * 100)}%`, label: t('recap.freshShare'), icon: <RiSparkling2Fill />, tone: 'text-success' },
+        ]}
+      />
     </Section>
   )
 }
@@ -306,18 +318,14 @@ function Community({ community }: { community: RecapData['community'] }) {
   const f = useFormat()
   if (!community) return null
   const tiles = [
-    { key: 'comments', value: community.comments, icon: <RiChat3Fill />, tone: 'bg-info-soft text-info' },
-    { key: 'notes', value: community.notes, icon: <RiQuillPenFill />, tone: 'bg-accent-soft text-accent' },
-    { key: 'reactions', value: community.reactions, icon: <RiEmotionHappyFill />, tone: 'bg-warning-soft text-warning' },
-    { key: 'recommendations', value: community.recommendations, icon: <RiSendPlaneFill />, tone: 'bg-success-soft text-success' },
+    { key: 'comments', value: community.comments, icon: <RiChat3Fill />, tone: 'text-info' },
+    { key: 'notes', value: community.notes, icon: <RiQuillPenFill />, tone: 'text-accent' },
+    { key: 'reactions', value: community.reactions, icon: <RiEmotionHappyFill />, tone: 'text-warning' },
+    { key: 'recommendations', value: community.recommendations, icon: <RiSendPlaneFill />, tone: 'text-success' },
   ] as const
   return (
     <Section title={t('recap.community')} icon={<RiGroupFill />}>
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
-        {tiles.map((tile) => (
-          <Fact key={tile.key} icon={tile.icon} tone={tile.tone} title={f.number(tile.value)} hint={t(`recap.communityLabels.${tile.key}`)} />
-        ))}
-      </div>
+      <Numbers items={tiles.map((tile) => ({ key: tile.key, value: f.number(tile.value), label: t(`recap.communityLabels.${tile.key}`), icon: tile.icon, tone: tile.tone }))} />
     </Section>
   )
 }
@@ -360,11 +368,7 @@ export function RecapView({ data, username, self, name }: { data: RecapData; use
   return (
     <>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        {data.years.length > 1 ? (
-          <Segmented size="sm" value={String(data.year)} onChange={(year) => navigate(`/u/${username}/recap/${year}`, { replace: true })} options={[...data.years].reverse().map((y) => ({ value: String(y), label: y }))} />
-        ) : (
-          <span />
-        )}
+        <Segmented size="sm" value={String(data.year)} onChange={(year) => navigate(`/u/${username}/recap/${year}`, { replace: true })} options={[...(data.years.length ? data.years : [data.year])].reverse().map((y) => ({ value: String(y), label: y }))} />
         <Button variant="secondary" size="sm" onClick={copy}>
           <RiLinkM />
           {t('recap.share')}
@@ -405,7 +409,7 @@ export function RecapPage() {
   useDocumentTitle(recap.data ? t('recap.titleYear', { year: recap.data.year }) : t('recap.title'))
   return (
     <Page>
-      <div className="grow-empty mx-auto w-full max-w-3xl">
+      <div className="grow-empty mx-auto w-full max-w-5xl">
         {recap.isPending ? (
           <RecapSkeleton />
         ) : recap.isError ? (
