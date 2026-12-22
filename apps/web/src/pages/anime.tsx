@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import type { AnimeDetails, ListEntry } from '@yoru/shared'
 import { Badge, EmptyState, Image, Lightbox, Skeleton, cn } from '@yoru/ui'
-import { RiCalendarScheduleFill, RiPlayFill } from '@remixicon/react'
+import { RiBroadcastFill, RiCalendarScheduleFill, RiPlayFill } from '@remixicon/react'
 import { EpisodeCount, GLASS_CHIP, Score } from '../components/anime-cards'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -205,7 +205,7 @@ function Header({ anime, entry }: { anime: AnimeDetails; entry: ListEntry | null
             <MobileEntryRow anime={anime} entry={entry} />
             <div className="flex flex-wrap items-center justify-center gap-2 text-sm sm:justify-start">
               {anime.score ? <Score value={anime.score} surface="glass" digits={2} /> : null}
-              {anime.status ? <Badge variant={anime.airing ? 'success' : 'neutral'} className={anime.airing ? undefined : GLASS_CHIP}>{t(`airing.${anime.status}`, { defaultValue: anime.status })}</Badge> : null}
+              {anime.status ? <Badge variant="neutral" className={GLASS_CHIP}>{anime.airing ? <RiBroadcastFill className="text-success" /> : null}{t(`airing.${anime.status}`, { defaultValue: anime.status })}</Badge> : null}
               {meta.map((m) => (
                 <span key={m} className="text-muted-foreground">
                   {m}
