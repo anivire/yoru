@@ -9,6 +9,7 @@ import { relativeTime } from '../lib/format'
 import { StatusIcon } from '../lib/list-status'
 import { errorMessage, optimistic, useUser } from '../lib/queries'
 import { scrollToTarget } from '../lib/scroll-target'
+import { Section } from './app-shell'
 import { TLink } from './transition-link'
 import { UserAvatar, nameOf } from './user-avatar'
 
@@ -326,8 +327,7 @@ export function FriendsOnAnime({ malId, total }: { malId: number; total: number 
   const entries = useQuery({ queryKey: ['friend-entries', malId], queryFn: () => api.friendEntries(malId) })
   if (!entries.data?.length) return null
   return (
-    <section className="mt-10">
-      <h2 className="mb-4 text-xl font-semibold tracking-tight">{t('social.friendsWatching')}</h2>
+    <Section title={t('social.friendsWatching')}>
       <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,18rem),1fr))] gap-2">
         {entries.data.map((entry) => (
           <TLink key={entry.user.id} to={`/u/${entry.user.username}`} className="flex items-center gap-3 rounded-xl bg-surface py-3 pl-3 pr-4 transition-colors hover:bg-muted">
@@ -349,6 +349,6 @@ export function FriendsOnAnime({ malId, total }: { malId: number; total: number 
           </TLink>
         ))}
       </div>
-    </section>
+    </Section>
   )
 }

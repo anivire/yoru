@@ -54,6 +54,7 @@ For a very soft fill inside a card (stat chips, small tiles) use `bg-foreground/
 
 Only these break the token rule:
 - Score stars: `text-amber-500` (`StarIcon`).
+- Coloured score chips and the star in the list table: `--score-gold`, `--score-green`, `--score-yellow`, `--score-red` with `--score-foreground` for the text, defined in `apps/web/src/styles.css` and picked by `scoreColor()`.
 - The `paused` list status tone: `oklch(0.68–0.7 0.17 50)` via `TONE_SOLID` / `TONE_TEXT` in `lib/list-status.tsx`.
 - Text over images and the player: `text-white`, `bg-black/…`.
 
@@ -90,6 +91,7 @@ Counts shown as coloured icons follow the same mapping: watching `RiPlayCircleFi
 |---|---|
 | Small controls (`sm` buttons, small badges, chips) | `rounded-md` |
 | Buttons, inputs, menu items, tiles | `rounded-lg` |
+| Page-level search and filter bars (search page, list filters): `h-11` controls | `rounded-xl` |
 | Cards, rows, empty states, posters | `rounded-xl` |
 | Large containers: hero, profile card, banners | `rounded-2xl` |
 | Avatars, pills, `lg` buttons, badges | `rounded-full` |
@@ -155,6 +157,8 @@ Generic components come from [kata-ui](https://github.com/anivire/kata-ui) (`@an
 - **Tabs**: `Segmented` for horizontal tabs; a vertical list with the sliding indicator inside a sidebar card. Hidden or locked options stay visible, dimmed, with a lock icon and a tooltip explaining why.
 - **Loading**: skeletons shaped like the real content, `skeleton-fill` for lists, `Button loading` for actions. Optimistic mutations set `meta: optimistic` (from `lib/queries.ts`) so the corner spinner shows.
 - **Empty and error states**: `EmptyState`, growing to the footer (see `AGENTS.md`).
+- **More items**: `ShowMoreButton` from `components/app-shell.tsx` under the list, left-aligned (`secondary` `sm` with a chevron), for both the next page and expanding a shortened section (`PosterGrid rows` + `more`).
+- **Section titles**: `Section` from `components/app-shell.tsx`, not a hand-written `h2`.
 - **Toasts**: `toast.success` / `toast.error` with `errorMessage(e, t)` for API errors. Do not toast for every successful optimistic change.
 - **Banners and posters as backgrounds**: blurred (`blur-[2px]`–`blur-sm`, `scale-110`) and faded into the surface with a gradient or `mask-l-from-*`, never sharp behind text.
 - **Motion**: 150–200 ms, `ease-out` or `cubic-bezier(0.16,1,0.3,1)` for moving indicators; `animate-pop` for overlays, `animate-fade` / `animate-zoom` for appearing content. Respect `prefers-reduced-motion`.

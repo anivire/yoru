@@ -141,7 +141,7 @@ function SocialItem({ n, onOpen }: { n: SocialNotification; onOpen: () => void }
       ) : n.imageUrl ? (
         <span className="relative h-14 w-10 shrink-0">
           <Image src={n.imageUrl} alt="" className="size-full rounded-md object-cover" loading="lazy" />
-          <UserAvatar user={n.actor} className="absolute -bottom-1 -right-1 size-5 text-[0.5rem] ring-2 ring-popover" />
+          <UserAvatar user={n.actor} className="absolute -bottom-1 -right-1 size-5 text-[0.625rem] ring-2 ring-popover" />
         </span>
       ) : (
         <UserAvatar user={n.actor} className="size-10" />

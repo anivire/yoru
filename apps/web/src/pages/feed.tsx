@@ -6,7 +6,7 @@ import { type ReactNode, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router'
 import { AnimeCard, EpisodeBar, Poster } from '../components/anime-cards'
-import { Page, PageHeader } from '../components/app-shell'
+import { Page, PageHeader, ShowMoreButton } from '../components/app-shell'
 import { NoteBody } from '../components/notes'
 import { TLink } from '../components/transition-link'
 import { CommentThread, ReactionBar } from '../components/social'
@@ -225,9 +225,9 @@ function GroupEntry({ group, showUser, focus }: { group: Group; showUser: boolea
             ))}
           </div>
           {changes.length > COLLAPSED ? (
-            <Button size="sm" variant="secondary" className="mt-3" onClick={() => setOpen(!open)}>
+            <ShowMoreButton expanded={open} onClick={() => setOpen(!open)}>
               {open ? t('feed.collapse') : t('feed.showAll', { count: changes.length })}
-            </Button>
+            </ShowMoreButton>
           ) : null}
         </>
       )}
@@ -379,11 +379,7 @@ export function ActivityFeed({ queryKey, fetchPage, showUser = false, empty }: {
         <DaySection key={day.key} day={day} showUser={showUser} />
       ))}
       {feed.hasNextPage ? (
-        <div className="relative flex justify-center pt-8">
-          <Button variant="secondary" loading={feed.isFetchingNextPage} onClick={() => feed.fetchNextPage()}>
-            {t('search.more')}
-          </Button>
-        </div>
+        <ShowMoreButton loading={feed.isFetchingNextPage} onClick={() => feed.fetchNextPage()} />
       ) : null}
     </div>
   )

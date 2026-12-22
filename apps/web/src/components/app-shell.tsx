@@ -13,7 +13,7 @@ import {
   cn,
   useSlidingIndicator,
 } from '@yoru/ui'
-import { RiAccountCircleFill, RiGroupFill, RiLogoutBoxRFill, RiMenuFill, RiSearchFill, RiSettings3Fill, RiShieldFill, RiUser3Fill } from '@remixicon/react'
+import { RiAccountCircleFill, RiArrowDownSLine, RiArrowUpSLine, RiGroupFill, RiLogoutBoxRFill, RiMenuFill, RiSearchFill, RiSettings3Fill, RiShieldFill, RiUser3Fill } from '@remixicon/react'
 import { type ReactNode, type RefObject, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { matchPath, useLocation, useNavigate } from 'react-router'
@@ -512,13 +512,23 @@ export function Page({ children, className }: { children: ReactNode; className?:
 
 export function PageHeader({ title, description, actions }: { title: ReactNode; description?: ReactNode; actions?: ReactNode }) {
   return (
-    <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+    <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
         {description ? <p className="mt-1 text-[0.9375rem] text-muted-foreground">{description}</p> : null}
       </div>
       {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
     </div>
+  )
+}
+
+export function ShowMoreButton({ onClick, loading, expanded = false, className, children }: { onClick: () => void; loading?: boolean; expanded?: boolean; className?: string; children?: ReactNode }) {
+  const { t } = useTranslation()
+  return (
+    <Button variant="secondary" size="sm" loading={loading} className={cn('mt-4', className)} onClick={onClick}>
+      {expanded ? <RiArrowUpSLine /> : <RiArrowDownSLine />}
+      {children ?? (expanded ? t('discover.showLess') : t('discover.showMore'))}
+    </Button>
   )
 }
 

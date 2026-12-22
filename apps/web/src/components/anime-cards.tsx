@@ -29,15 +29,8 @@ export function scoreTone(value: number): ScoreTone {
   return 'red'
 }
 
-const TONE_COLOR: Record<ScoreTone, string> = {
-  gold: '#fbbf24',
-  green: '#34d399',
-  yellow: '#fde047',
-  red: '#f87171',
-}
-
 export function scoreColor(value: number) {
-  return TONE_COLOR[scoreTone(value)]
+  return `var(--score-${scoreTone(value)})`
 }
 
 export const GLASS_CHIP = 'bg-white/75 text-foreground shadow-sm shadow-black/5 backdrop-blur-sm dark:bg-white/10 dark:shadow-none'
@@ -64,7 +57,7 @@ export function Score({
   const chip = colored ? (
     <span
       style={{ backgroundColor: scoreColor(value) }}
-      className={cn('inline-flex h-6 items-center gap-1 rounded-full px-2 text-xs font-bold tabular-nums text-neutral-950 shadow-sm shadow-black/20', className)}
+      className={cn('inline-flex h-6 items-center gap-1 rounded-full px-2 text-xs font-bold tabular-nums text-(--score-foreground) shadow-sm shadow-black/20', className)}
     >
       <StarIcon className="size-3 fill-current" />
       {formatScore(value, digits)}
@@ -376,13 +369,15 @@ function VirtualRows({ gridRef, grid, items, columns, columnWidth }: { gridRef: 
   )
 }
 
-export function PosterGrid({ children, className, fullRows = false }: { children: ReactNode; className?: string; fullRows?: boolean }) {
+export function PosterGrid({ children, className, fullRows = false, rows, more }: { children: ReactNode; className?: string; fullRows?: boolean; rows?: number; more?: ReactNode }) {
   const { stretch, pageWidth } = useAppearance()
   const narrow = pageWidth === '3xl' || pageWidth === '4xl'
   const items = Children.toArray(children)
   const virtual = items.length >= VIRTUALIZE_FROM
-  const { ref, columns, width } = useGridColumns(fullRows || virtual)
-  const shown = fullRows && columns > 0 && items.length > columns ? items.slice(0, items.length - (items.length % columns)) : items
+  const { ref, columns, width } = useGridColumns(fullRows || virtual || rows !== undefined)
+  const full = fullRows && columns > 0 && items.length > columns ? items.slice(0, items.length - (items.length % columns)) : items
+  const limit = rows ? rows * (columns || 6) : full.length
+  const shown = full.slice(0, limit)
   const columnsClass = stretch
     ? 'grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] @lg:grid-cols-[repeat(auto-fill,minmax(11rem,1fr))]'
     : narrow
@@ -393,6 +388,7 @@ export function PosterGrid({ children, className, fullRows = false }: { children
       <div ref={ref} className={cn('grid gap-x-4 gap-y-6', columnsClass, className)}>
         {!virtual ? shown : columns > 0 ? <VirtualRows gridRef={ref} grid={cn('grid gap-x-4', columnsClass)} items={shown} columns={columns} columnWidth={width} /> : null}
       </div>
+      {shown.length < full.length ? more : null}
     </div>
   )
 }

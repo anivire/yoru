@@ -21,6 +21,11 @@
 :root {
   --page-max-setting: 80rem;
   --page-max: var(--page-max-setting);
+  --score-gold: #fbbf24;
+  --score-green: #34d399;
+  --score-yellow: #fde047;
+  --score-red: #f87171;
+  --score-foreground: #0a0a0a;
 }
 
 body {

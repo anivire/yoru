@@ -1,9 +1,9 @@
 import { useInfiniteQuery } from '@tanstack/react-query'
-import { Button, EmptyState, Skeleton } from '@yoru/ui'
+import { EmptyState, Skeleton } from '@yoru/ui'
 import { useTranslation } from 'react-i18next'
 import { useLocation, useParams } from 'react-router'
 import { AnimeCard, PosterGrid } from '../components/anime-cards'
-import { Page } from '../components/app-shell'
+import { Page, Section, ShowMoreButton } from '../components/app-shell'
 import { type Crumb, Breadcrumbs } from '../components/breadcrumbs'
 import { LinkChips, ServiceLinkChips } from '../components/service-links'
 import { PosterGridSkeleton, TextLine } from '../components/skeletons'
@@ -75,22 +75,20 @@ export function StudioPage() {
         </div>
       </div>
       <Page>
-        {items.length ? (
-          <PosterGrid fullRows={studio.hasNextPage}>
-            {items.map((a) => (
-              <AnimeCard key={a.malId} anime={a} mark={marks?.[a.malId]} />
-            ))}
-          </PosterGrid>
-        ) : (
-          <p className="text-sm text-muted-foreground">{t('studio.noTitles')}</p>
-        )}
-        {studio.hasNextPage ? (
-          <div className="mt-8 flex justify-center">
-            <Button variant="secondary" loading={studio.isFetchingNextPage} onClick={() => studio.fetchNextPage()}>
-              {t('search.more')}
-            </Button>
-          </div>
-        ) : null}
+        <Section title={t('studio.titles')} className="grow-empty">
+          {items.length ? (
+            <PosterGrid fullRows={studio.hasNextPage}>
+              {items.map((a) => (
+                <AnimeCard key={a.malId} anime={a} mark={marks?.[a.malId]} />
+              ))}
+            </PosterGrid>
+          ) : (
+            <EmptyState mood="sleepy" title={t('studio.noTitles')} />
+          )}
+          {studio.hasNextPage ? (
+            <ShowMoreButton loading={studio.isFetchingNextPage} onClick={() => studio.fetchNextPage()} />
+          ) : null}
+        </Section>
       </Page>
     </>
   )
