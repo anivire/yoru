@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import type { AnimeCharacter, ListStatus, WatchOrderEntry } from '@yoru/shared'
-import { Button, Image, Input, Lightbox, Mascot, Segmented, Skeleton, cn } from '@yoru/ui'
+import { Image, Input, Lightbox, Mascot, Segmented, Skeleton, cn } from '@yoru/ui'
 import { RiCornerDownRightLine, RiSearchLine } from '@remixicon/react'
 import { type ReactNode, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -9,6 +9,7 @@ import { api } from '../lib/api'
 import { seasonLabel, typeLabel } from '../lib/format'
 import { keys, useListMarks } from '../lib/queries'
 import { AnimeCard, Rail } from './anime-cards'
+import { Section as ShellSection, ShowMoreButton } from './app-shell'
 import { TLink } from './transition-link'
 import { animePath, seiyuuPath, useAnimeTitle } from '../lib/anime-title'
 import { StatusText } from '../lib/list-status'
@@ -21,13 +22,9 @@ export function useAnimeExtras(malId: number) {
 
 function Section({ title, action, className, children }: { title: string; action?: ReactNode; className?: string; children: ReactNode }) {
   return (
-    <section className={cn('mt-12', className)}>
-      <div className="mb-4 flex items-center justify-between gap-4">
-        <h2 className="text-xl font-semibold tracking-tight">{title}</h2>
-        {action}
-      </div>
+    <ShellSection title={title} action={action} className={cn('mt-12', className)}>
       {children}
-    </section>
+    </ShellSection>
   )
 }
 
@@ -65,9 +62,9 @@ export function WatchOrderSection({ malId, className }: { malId: number; classNa
         ))}
       </div>
       {collapsible ? (
-        <Button variant="ghost" size="sm" className="mt-2" onClick={() => setOpen(!open)}>
+        <ShowMoreButton expanded={open} onClick={() => setOpen(!open)}>
           {open ? t('anime.less') : t('anime.watchOrderAll', { count: data.length })}
-        </Button>
+        </ShowMoreButton>
       ) : null}
     </Section>
   )
@@ -209,7 +206,7 @@ function CharactersSection({ malId }: { malId: number }) {
         ) : null}
         <div className="relative w-full sm:w-64">
           <RiSearchLine className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('anime.characterSearch')} className="h-9 rounded-xl pl-9" />
+          <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('anime.characterSearch')} className="h-9 pl-9" />
         </div>
       </div>
       {shown.length ? (
@@ -257,11 +254,12 @@ export function ScreenshotsSection({ malId }: { malId: number }) {
     )
   }
   if (!data?.length) return null
+  const items = data.map((shot, i) => ({ src: shot.full, title: `${t('anime.screenshots')} ${i + 1}` }))
   return (
     <Section title={t('anime.screenshots')} className="mb-12 mt-0">
       <Rail>
         {data.map((shot, i) => (
-          <Lightbox key={shot.full} src={shot.full} title={`${t('anime.screenshots')} ${i + 1}`} closeLabel={t('common.close')}>
+          <Lightbox key={shot.full} src={shot.full} title={items[i]!.title} closeLabel={t('common.close')} gallery={{ items, index: i, prevLabel: t('anime.prevScreenshot'), nextLabel: t('anime.nextScreenshot') }}>
             <button type="button" className="group aspect-video cursor-zoom-in overflow-hidden rounded-xl bg-muted">
               <Image src={shot.thumb} alt="" className="h-full w-full object-cover transition-[filter] duration-200 group-hover:brightness-110" />
             </button>
