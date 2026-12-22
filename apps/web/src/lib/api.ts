@@ -129,12 +129,12 @@ export const api = {
   hideContinue: (malId: number) => request<{ ok: true }>('DELETE', `/home/continue/${malId}`),
   activity: (tz: string) => get<ActivityData>(`/home/activity${qs({ tz })}`),
   stats: (tz: string) => get<UserStats>(`/stats${qs({ tz })}`),
+  build: () => get<{ version: string; commit: string | null }>('/build'),
   version: () => get<VersionInfo>('/version'),
   changelog: (page: number) => get<Changelog>(`/version/changelog${qs({ page })}`),
   discoverCollection: (name: 'hero' | 'top' | 'anons') => get<AnimeSummary[]>(`/discover/${name}`),
   discoverRecent: () => get<RecentItem[]>('/discover/recent'),
   trending: (genre: number | null) => get<AnimeSummary[]>(`/discover/trending${qs({ genre: genre ?? undefined })}`),
-  discoverGenres: () => get<Genre[]>('/discover/genres'),
   schedule: (from: string, to: string) => get<ScheduleItem[]>(`/schedule${qs({ from, to })}`),
   banner: (malId: number) => get<{ url: string | null }>(`/anime/${malId}/banner`),
   search: (params: Record<string, string | number | undefined>) => get<SearchResult>(`/anime/search${qs(params)}`),
@@ -210,6 +210,11 @@ export const api = {
   saveEntry: (malId: number, input: ListEntryInput) => request<ListEntry>('PUT', `/list/${malId}`, input),
   deleteEntry: (malId: number) => request<{ ok: true }>('DELETE', `/list/${malId}`),
   exportUrl: (format: string) => `/api/list/export?format=${format}`,
+  exportFile: async (format: string) => {
+    const res = await fetch(`/api/list/export?format=${format}`, { credentials: 'same-origin' })
+    if (!res.ok) throw new ApiError(res.status, res.statusText)
+    return res.blob()
+  },
 
   saveProgress: (malId: number, episode: number, position: number, duration: number, threshold?: number) =>
     request<{ ok: true }>('PUT', `/progress/${malId}/${episode}`, { position, duration, threshold }),

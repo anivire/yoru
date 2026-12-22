@@ -9,6 +9,7 @@ import { api } from '../lib/api'
 import { exportFormatName, formatDate } from '../lib/format'
 import { errorMessage, keys, useUser } from '../lib/queries'
 import { ANIMEGO_LOGO, SEANIME_LOGO } from '../lib/logos'
+import { useSaveExport } from '../lib/save-export'
 import { PROVIDER_NAMES, ProviderIcon } from './providers'
 import { IMPORT_NAMES, ImportProgressWidget, useImportStatus } from './import-progress'
 import { Block } from './settings-block'
@@ -170,6 +171,7 @@ export function ImportTab({ welcome = false }: { welcome?: boolean }) {
   const { t } = useTranslation()
   const [params, setParams] = useSearchParams()
   const client = useQueryClient()
+  const saveFile = useSaveExport()
   const status = useImportStatus()
   const isAdmin = useUser().role === 'admin'
 
@@ -284,11 +286,9 @@ export function ImportTab({ welcome = false }: { welcome?: boolean }) {
                       <p className="text-xs text-muted-foreground">{t(`settings.exportFormat.${f}`)}</p>
                     </div>
                   </div>
-                  <Button asChild variant="secondary" size="sm" className="mt-auto">
-                    <a href={api.exportUrl(f)} download>
-                      <RiDownload2Fill />
-                      {t('settings.download', { name })}
-                    </a>
+                  <Button variant="secondary" size="sm" className="mt-auto" onClick={() => saveFile(f)}>
+                    <RiDownload2Fill />
+                    {t('settings.download', { name })}
                   </Button>
                 </Card>
               )

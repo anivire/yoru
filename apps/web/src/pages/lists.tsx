@@ -13,6 +13,7 @@ import { exportFormatName } from '../lib/format'
 import { keys } from '../lib/queries'
 import { TLink } from '../components/transition-link'
 import { useDocumentTitle } from '../lib/title'
+import { useSaveExport } from '../lib/save-export'
 import { ListFilterBar, useListParams } from '../components/list-filters'
 import { ListTable, ViewToggle, useListView } from '../components/list-table'
 
@@ -24,6 +25,7 @@ export function ListsPage() {
   const { status: rawStatus, filters, set } = useListParams()
   const status = rawStatus as ListStatus | 'all'
   const [view, setView] = useListView()
+  const saveFile = useSaveExport()
   const query = useInfiniteQuery({
     queryKey: keys.list(filters),
     queryFn: ({ pageParam }) => api.list({ ...filters, offset: pageParam, limit: PAGE_SIZE }),
@@ -54,6 +56,7 @@ export function ListsPage() {
     <Page>
       <PageHeader
         title={t('lists.title')}
+        description={t('lists.description')}
         actions={
           <>
             <ShareButton kind="list" />
@@ -72,10 +75,9 @@ export function ListsPage() {
               </DropdownMenuTrigger>
               <DropdownMenuContent>
                 {EXPORT_FORMATS.map((f) => (
-                  <DropdownMenuItem key={f} asChild>
-                    <a href={api.exportUrl(f)} download>
-                      {exportFormatName(f)}
-                    </a>
+                  <DropdownMenuItem key={f} onSelect={() => saveFile(f)}>
+                    <RiFileDownloadFill />
+                    {exportFormatName(f)}
                   </DropdownMenuItem>
                 ))}
               </DropdownMenuContent>
