@@ -1,19 +1,18 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import type { AnimeSummary, RecentItem } from '@yoru/shared'
-import { Button, EmptyState, Image, Skeleton, cn } from '@yoru/ui'
+import { Button, Image, Skeleton, cn } from '@yoru/ui'
 import { RiClosedCaptioningFill, RiMicFill, RiPlayLargeFill } from '@remixicon/react'
-import { Anime365Mark } from '../components/source-logo'
-import { useEffect, useState } from 'react'
+import { Anime365Mark } from './source-logo'
+import { type ReactNode, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { AnimeCard, Rail, Score } from '../components/anime-cards'
-import { Page, Section } from '../components/app-shell'
-import { AnimeCardSkeleton, PosterRailSkeleton, SectionTitleSkeleton, TextLine } from '../components/skeletons'
+import { AnimeCard, PosterGrid, Score } from './anime-cards'
+import { PageHeader, Section, ShowMoreButton } from './app-shell'
+import { HeroBackdrop } from './hero-backdrop'
+import { PosterGridSkeleton, SectionTitleSkeleton, TextLine } from './skeletons'
 import { api } from '../lib/api'
-import { HeroBackdrop } from '../components/hero-backdrop'
 import { relativeTime, seasonLabel, typeLabel } from '../lib/format'
 import { keys } from '../lib/queries'
-import { TLink } from '../components/transition-link'
-import { useDocumentTitle } from '../lib/title'
+import { TLink } from './transition-link'
 import { AnimeTitle, animePath } from '../lib/anime-title'
 
 const SLIDE_MS = 8000
@@ -22,7 +21,7 @@ function useBanner(malId: number | undefined) {
   return useQuery({ queryKey: ['banner', malId], queryFn: () => api.banner(malId!), enabled: Boolean(malId), staleTime: Infinity })
 }
 
-function Hero({ items }: { items: AnimeSummary[] }) {
+function HeroSlides({ items }: { items: AnimeSummary[] }) {
   const { t } = useTranslation()
   const client = useQueryClient()
   const [index, setIndex] = useState(0)
@@ -62,7 +61,7 @@ function Hero({ items }: { items: AnimeSummary[] }) {
       onMouseLeave={() => setPaused(false)}
     >
       <HeroBackdrop src={banner.isPending ? null : (background ?? null)} />
-      <div className="page-frame px-4 pb-12 pt-4 sm:px-6 sm:pt-(--page-top,2rem)">
+      <div className="page-frame px-4 pb-8 pt-4 sm:px-6 sm:pt-(--page-top,2rem)">
         <div className="mb-4 flex h-8 items-center gap-1.5">
           {items.map((item, i) => (
             <button
@@ -121,7 +120,7 @@ function Hero({ items }: { items: AnimeSummary[] }) {
 
 function HeroSkeleton() {
   return (
-    <div className="page-frame px-4 pb-12 pt-4 sm:px-6 sm:pt-(--page-top,2rem)">
+    <div className="page-frame px-4 pb-8 pt-4 sm:px-6 sm:pt-(--page-top,2rem)">
       <div className="mb-4 flex h-8 items-center gap-1.5">
         {Array.from({ length: 10 }, (_, i) => (
           <Skeleton key={i} className={cn('h-1 rounded-full', i === 0 ? 'w-8' : 'w-4')} />
@@ -149,35 +148,49 @@ function HeroSkeleton() {
   )
 }
 
+export function DiscoverTop({ items, loading, title, children }: { items: AnimeSummary[]; loading: boolean; title: string; children: ReactNode }) {
+  const slides = items.length > 0
+  return (
+    <div>
+      {slides ? <HeroSlides items={items} /> : null}
+      {!slides && loading ? <HeroSkeleton /> : null}
+      <div className={cn('relative page-frame px-4 sm:px-6', slides || loading ? null : 'pt-4 sm:pt-(--page-top,2rem)')}>
+        {slides || loading ? null : <PageHeader title={title} />}
+        <div className="mb-10 empty:hidden">
+          <RecentSection />
+        </div>
+        {slides || loading ? <h2 className="mb-4 text-xl font-semibold tracking-tight">{title}</h2> : null}
+        {children}
+      </div>
+    </div>
+  )
+}
+
 function Trending() {
   const { t } = useTranslation()
-  const [genre, setGenre] = useState<number | null>(null)
-  const genres = useQuery({ queryKey: ['discover', 'genres'], queryFn: api.discoverGenres, staleTime: Infinity })
-  const items = useQuery({ queryKey: ['discover', 'trending', genre], queryFn: () => api.trending(genre), staleTime: 10 * 60_000 })
-  const chip = (active: boolean) =>
-    cn(
-      'inline-flex h-7 shrink-0 cursor-pointer items-center rounded-full px-3 text-[0.8125rem] font-medium transition-colors',
-      active ? 'bg-accent text-accent-foreground' : 'bg-field text-muted-foreground hover:bg-field-hover hover:text-foreground',
-    )
+  const items = useQuery({ queryKey: ['discover', 'trending', null], queryFn: () => api.trending(null), staleTime: 10 * 60_000 })
   return (
     <Section title={t('discover.trending')}>
-      <div className="mb-4 flex gap-1.5 overflow-x-auto scrollbar-none">
-        <button type="button" onClick={() => setGenre(null)} className={chip(genre === null)}>
-          {t('discover.all')}
-        </button>
-        {genres.isPending
-          ? Array.from({ length: 10 }, (_, i) => <Skeleton key={i} className="h-7 w-20 shrink-0 rounded-full" />)
-          : null}
-        {(genres.data ?? []).map((g) => (
-          <button key={g.id} type="button" onClick={() => setGenre(g.id)} className={chip(genre === g.id)}>
-            {g.name}
-          </button>
-        ))}
-      </div>
-      <Rail size="poster">
-        {items.isPending ? Array.from({ length: 8 }, (_, i) => <AnimeCardSkeleton key={i} />) : (items.data ?? []).map((a) => <AnimeCard key={a.malId} anime={a} />)}
-      </Rail>
+      {items.isPending ? (
+        <PosterGridSkeleton count={12} />
+      ) : (
+        <ShortGrid items={items.data ?? []} />
+      )}
     </Section>
+  )
+}
+
+function ShortGrid({ items }: { items: AnimeSummary[] }) {
+  const [expanded, setExpanded] = useState(false)
+  return (
+    <PosterGrid
+      rows={expanded ? undefined : 2}
+      more={<ShowMoreButton onClick={() => setExpanded(true)} />}
+    >
+      {items.map((a) => (
+        <AnimeCard key={a.malId} anime={a} />
+      ))}
+    </PosterGrid>
   )
 }
 
@@ -185,20 +198,16 @@ function CollectionSection({ name, title }: { name: 'top' | 'anons'; title: stri
   const { data, isPending } = useQuery({ queryKey: ['discover', name], queryFn: () => api.discoverCollection(name), staleTime: 10 * 60_000 })
   if (isPending) {
     return (
-      <section className="mt-10">
+      <section className="mt-10 first:mt-0">
         <SectionTitleSkeleton />
-        <PosterRailSkeleton />
+        <PosterGridSkeleton count={12} />
       </section>
     )
   }
   if (!data?.length) return null
   return (
     <Section title={title}>
-      <Rail size="poster">
-        {data.map((a) => (
-          <AnimeCard key={a.malId} anime={a} />
-        ))}
-      </Rail>
+      <ShortGrid items={data} />
     </Section>
   )
 }
@@ -211,9 +220,9 @@ function RecentSection() {
   const [expanded, setExpanded] = useState(false)
   if (isPending) {
     return (
-      <section className="mt-10">
+      <section className="mt-10 first:mt-0">
         <SectionTitleSkeleton />
-        <div className="grid gap-x-4 gap-y-1 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="-mx-2 grid gap-x-4 gap-y-1 sm:grid-cols-2 lg:grid-cols-3">
           {Array.from({ length: 6 }, (_, i) => (
             <div key={i} className="flex items-center gap-3 p-2">
               <Skeleton className="aspect-[2/3] w-12 shrink-0 rounded-lg" />
@@ -236,15 +245,13 @@ function RecentSection() {
       hint={t('discover.recentHint')}
       media={<Anime365Mark />}
     >
-      <div className="grid gap-x-4 gap-y-1 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="-mx-2 grid gap-x-4 gap-y-1 sm:grid-cols-2 lg:grid-cols-3">
         {items.map((r) => (
           <RecentRow key={r.anime.malId} item={r} />
         ))}
       </div>
       {data.length > RECENT_PREVIEW ? (
-        <Button variant="ghost" size="sm" className="mt-2" onClick={() => setExpanded((v) => !v)}>
-          {expanded ? t('discover.showLess') : t('discover.showMore')}
-        </Button>
+        <ShowMoreButton expanded={expanded} onClick={() => setExpanded((v) => !v)} />
       ) : null}
     </Section>
   )
@@ -253,6 +260,8 @@ function RecentSection() {
 function RecentRow({ item }: { item: RecentItem }) {
   const { t } = useTranslation()
   const Icon = item.kind === 'voice' || item.kind === 'voiceEn' ? RiMicFill : RiClosedCaptioningFill
+  const author = item.author ?? t(`player.${item.kind}`)
+  const team = author.replace(/\s*\(.*\)\s*$/, '') || author
   return (
     <TLink
       to={`${animePath(item.anime.malId, item.anime.title)}?episode=${item.episode}&kind=${item.kind}`}
@@ -263,34 +272,26 @@ function RecentRow({ item }: { item: RecentItem }) {
       </div>
       <div className="min-w-0 flex-1">
         <div className="truncate text-sm font-medium"><AnimeTitle anime={item.anime} /></div>
-        <div className="mt-0.5 flex items-baseline justify-between gap-2 text-[0.8125rem]">
-          <span className="font-medium text-accent">{t('common.episode')} {item.episode}</span>
-          <span className="shrink-0 text-xs text-muted-foreground">{relativeTime(item.at)}</span>
+        <div className="mt-0.5 flex min-w-0 items-baseline gap-1.5 text-[0.8125rem]">
+          <span className="shrink-0 font-medium text-accent">{t('common.episode')} {item.episode}</span>
+          <span className="truncate text-xs text-muted-foreground">· {relativeTime(item.at)}</span>
         </div>
         <div className="mt-0.5 flex min-w-0 items-center gap-1 text-xs text-muted-foreground">
           <Icon className="size-3.5 shrink-0" />
-          <span className="truncate">{item.author ?? t(`player.${item.kind}`)}</span>
+          <span className="truncate">{team}</span>
         </div>
       </div>
     </TLink>
   )
 }
 
-export function DiscoverPage() {
+export function DiscoverSections() {
   const { t } = useTranslation()
-  useDocumentTitle(t('nav.discover'))
-  const hero = useQuery({ queryKey: ['discover', 'hero'], queryFn: () => api.discoverCollection('hero'), staleTime: 10 * 60_000 })
-
   return (
     <>
-      {hero.data?.length ? <Hero items={hero.data} /> : hero.isPending ? <HeroSkeleton /> : null}
-      <Page>
-        {hero.isError ? <EmptyState mood="error" title={t('discover.empty')} /> : null}
-        <Trending />
-        <RecentSection />
-        <CollectionSection name="top" title={t('discover.top')} />
-        <CollectionSection name="anons" title={t('discover.anons')} />
-      </Page>
+      <Trending />
+      <CollectionSection name="anons" title={t('discover.anons')} />
+      <CollectionSection name="top" title={t('discover.top')} />
     </>
   )
 }

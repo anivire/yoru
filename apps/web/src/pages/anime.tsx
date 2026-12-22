@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { StatusBadge } from '../lib/list-status'
 import { Navigate, useLocation, useParams } from 'react-router'
-import { Page } from '../components/app-shell'
+import { Page, Section } from '../components/app-shell'
 import { ListEditor } from '../components/list-editor'
 import { airedLimit } from '../components/quick-edit'
 import { LinkChip, LinkChips, LinkLogo, ServiceLinks } from '../components/service-links'
@@ -287,10 +287,9 @@ export function AnimePage() {
         <WatchOrderSection malId={data.anime.malId} className="mb-12 mt-0" />
         <ScreenshotsSection malId={data.anime.malId} />
         {data.anime.status === 'upcoming' ? null : (
-          <>
-            <h2 className="mb-4 text-xl font-semibold tracking-tight">{t('anime.streaming')}</h2>
+          <Section title={t('anime.streaming')} className="mt-0">
             <WatchSection anime={data.anime} entry={data.entry} />
-          </>
+          </Section>
         )}
         <FriendsOnAnime malId={data.anime.malId} total={data.anime.episodes} />
         <NotesSection malId={data.anime.malId} />
