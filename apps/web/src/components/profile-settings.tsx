@@ -1,11 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { type AvatarCrop, type ProfileSettings, type ProfileVisibility, type User, type Visibility } from '@yoru/shared'
-import { Button, Card, Dialog, DialogContent, Input, Select, Skeleton, Switch, Textarea, cn, toast } from '@yoru/ui'
+import { Button, Card, Dialog, DialogContent, DialogTrigger, Input, Select, Skeleton, Switch, Textarea, cn, toast } from '@yoru/ui'
 import { RiDeleteBin6Line, RiImageAddFill, RiZoomInLine, RiZoomOutLine } from '@remixicon/react'
 import { type ChangeEvent, type ReactNode, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { api } from '../lib/api'
 import { errorMessage, keys, optimistic, useUser } from '../lib/queries'
+import { BannerChoices } from './banner-picker'
 import { Block } from './settings-block'
 import { UserGrid } from './user-grid'
 import { UserAvatar } from './user-avatar'
@@ -182,9 +183,10 @@ const PRIVACY_KEY = ['my-profile', 'privacy']
 
 type Privacy = Partial<Pick<ProfileSettings, 'profileVisibility' | 'listVisibility' | 'statsVisibility' | 'friendsVisibility' | 'shareActivity'>>
 
-function ProfileForm({ initial }: { initial: ProfileSettings }) {
+function IdentityFields({ initial }: { initial: ProfileSettings }) {
   const { t } = useTranslation()
   const client = useQueryClient()
+  const user = useUser()
   const [displayName, setDisplayName] = useState(initial.displayName ?? '')
   const [bio, setBio] = useState(initial.bio ?? '')
   const save = useMutation({
@@ -198,6 +200,55 @@ function ProfileForm({ initial }: { initial: ProfileSettings }) {
     },
     onError: (e) => toast.error(errorMessage(e, t)),
   })
+  const dirty = displayName.trim() !== (initial.displayName ?? '') || bio.trim() !== (initial.bio ?? '')
+  return (
+    <>
+      <AvatarEditor />
+      <div className="flex flex-col gap-3 px-5 py-4">
+        <span className="min-w-0">
+          <span className="block text-sm">{t('profile.banner.title')}</span>
+          <span className="block text-[0.8125rem] text-muted-foreground">{t('profile.banner.hint')}</span>
+        </span>
+        <BannerChoices username={user.username} />
+      </div>
+      <div className="flex flex-col gap-3 px-5 py-4">
+        <label className="flex flex-col gap-1.5">
+          <span className="text-sm">{t('profileSettings.displayName')}</span>
+          <Input value={displayName} onChange={(e) => setDisplayName(e.target.value)} maxLength={NAME_MAX} placeholder={t('profileSettings.displayNamePlaceholder')} />
+        </label>
+        <label className="flex flex-col gap-1.5">
+          <span className="flex justify-between text-sm">
+            {t('profileSettings.bio')}
+            <span className="text-xs tabular-nums text-subtle-foreground">
+              {bio.length}/{BIO_MAX}
+            </span>
+          </span>
+          <Textarea value={bio} onChange={(e) => setBio(e.target.value)} maxLength={BIO_MAX} placeholder={t('profileSettings.bioPlaceholder')} />
+        </label>
+        <Button variant="accent" className="self-end" disabled={!dirty} loading={save.isPending} onClick={() => save.mutate({ displayName: displayName.trim() || null, bio: bio.trim() || null })}>
+          {t('common.save')}
+        </Button>
+      </div>
+    </>
+  )
+}
+
+export function ProfileEditDialog({ children }: { children: ReactNode }) {
+  const { t } = useTranslation()
+  const profile = useQuery({ queryKey: ['my-profile'], queryFn: api.myProfile })
+  return (
+    <Dialog>
+      <DialogTrigger asChild>{children}</DialogTrigger>
+      <DialogContent title={t('profileSettings.title')} description={t('profileSettings.hint')} className="w-[min(92vw,32rem)]">
+        <div className="pb-2">{profile.data ? <IdentityFields key={`${profile.data.displayName}|${profile.data.bio}`} initial={profile.data} /> : <Skeleton className="mx-6 mb-4 h-64 rounded-xl" />}</div>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+function ProfileForm({ initial }: { initial: ProfileSettings }) {
+  const { t } = useTranslation()
+  const client = useQueryClient()
   const privacy = useMutation({
     mutationKey: PRIVACY_KEY,
     scope: { id: 'my-profile' },
@@ -214,31 +265,12 @@ function ProfileForm({ initial }: { initial: ProfileSettings }) {
       void client.invalidateQueries({ queryKey: ['profile'] })
     },
   })
-  const dirty = displayName.trim() !== (initial.displayName ?? '') || bio.trim() !== (initial.bio ?? '')
   const visibility = (v: Visibility) => ({ value: v, label: t(`profileSettings.visibility.${v}`) })
   return (
     <>
       <Block title={t('profileSettings.title')} description={t('profileSettings.hint')}>
         <Card className="py-1">
-          <AvatarEditor />
-          <div className="flex flex-col gap-3 px-5 py-4">
-            <label className="flex flex-col gap-1.5">
-              <span className="text-sm">{t('profileSettings.displayName')}</span>
-              <Input value={displayName} onChange={(e) => setDisplayName(e.target.value)} maxLength={NAME_MAX} placeholder={t('profileSettings.displayNamePlaceholder')} />
-            </label>
-            <label className="flex flex-col gap-1.5">
-              <span className="flex justify-between text-sm">
-                {t('profileSettings.bio')}
-                <span className="text-xs tabular-nums text-subtle-foreground">
-                  {bio.length}/{BIO_MAX}
-                </span>
-              </span>
-              <Textarea value={bio} onChange={(e) => setBio(e.target.value)} maxLength={BIO_MAX} placeholder={t('profileSettings.bioPlaceholder')} />
-            </label>
-            <Button variant="accent" className="self-end" disabled={!dirty} loading={save.isPending} onClick={() => save.mutate({ displayName: displayName.trim() || null, bio: bio.trim() || null })}>
-              {t('common.save')}
-            </Button>
-          </div>
+          <IdentityFields initial={initial} />
         </Card>
       </Block>
       <Block title={t('profileSettings.privacy')} description={t('profileSettings.privacyHint')}>

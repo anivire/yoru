@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { FAVORITE_FILTER, type PersonCard, type UserProfile } from '@yoru/shared'
+import type { PersonCard, UserProfile } from '@yoru/shared'
 import {
   Button,
   DropdownMenu,
@@ -8,7 +8,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
   EmptyState,
-  Image,
   Skeleton,
   Tooltip,
   cn,
@@ -25,7 +24,6 @@ import {
   RiFileTextFill,
   RiForbidFill,
   RiGroupFill,
-  RiImageEditFill,
   RiImageFill,
   RiLockFill,
   RiLockUnlockFill,
@@ -41,9 +39,7 @@ import { Fragment, type ReactNode, useDeferredValue, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useParams, useSearchParams } from 'react-router'
 import { Page } from '../components/app-shell'
-import { AnimeTitle } from '../lib/anime-title'
 import { PosterGridSkeleton } from '../components/skeletons'
-import { TLink } from '../components/transition-link'
 import { UserAvatar, nameOf } from '../components/user-avatar'
 import { api } from '../lib/api'
 import { formatDate } from '../lib/format'
@@ -54,6 +50,7 @@ import { ListBrowser } from './shared-list'
 import { StatsSkeleton, StatsView } from './stats'
 import { UserGrid, UserGridSkeleton } from '../components/user-grid'
 import { RecapWidget } from '../components/recap-widget'
+import { ProfileEditDialog } from '../components/profile-settings'
 
 const TABS = ['overview', 'list', 'stats', 'friends'] as const
 type Tab = (typeof TABS)[number]
@@ -214,62 +211,6 @@ function TabHeader({ option }: { option?: TabOption }) {
   )
 }
 
-function BannerPicker({ username, canSeeList }: { username: string; canSeeList: boolean }) {
-  const { t } = useTranslation()
-  const client = useQueryClient()
-  const settings = useQuery({ queryKey: ['my-profile'], queryFn: api.myProfile })
-  const favorites = useQuery({
-    queryKey: ['profile', username, 'list', 'favorites'],
-    queryFn: () => api.profileList(username, { status: FAVORITE_FILTER, limit: 24 }),
-    enabled: canSeeList,
-  })
-  const save = useMutation({
-    mutationFn: (bannerMalId: number | null) => api.updateProfile({ bannerMalId }),
-    onSuccess: (data) => {
-      client.setQueryData(['my-profile'], data)
-      void client.invalidateQueries({ queryKey: ['profile', username], exact: true })
-    },
-    onError: (e) => toast.error(errorMessage(e, t)),
-  })
-  const items = favorites.data?.items ?? []
-  const current = settings.data?.bannerMalId ?? null
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon-sm" aria-label={t('profile.banner.change')} loading={save.isPending} className="absolute right-2 top-2 rounded-full bg-black/45 text-white hover:bg-black/65 hover:text-white">
-          <RiImageEditFill />
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent className="max-h-80 w-64 overflow-y-auto">
-        {items.length ? (
-          items.map((entry) => (
-            <DropdownMenuItem key={entry.malId} onSelect={() => save.mutate(entry.malId)}>
-              <span className="aspect-[2/3] w-6 shrink-0 overflow-hidden rounded bg-muted">
-                {entry.anime.imageUrl ? <Image src={entry.anime.imageUrl} alt="" loading="lazy" className="h-full w-full object-cover" /> : null}
-              </span>
-              <span className="min-w-0 flex-1 truncate">
-                <AnimeTitle anime={entry.anime} />
-              </span>
-              {entry.malId === current ? <RiCheckFill className="text-accent" /> : null}
-            </DropdownMenuItem>
-          ))
-        ) : (
-          <p className="px-3 py-2 text-[0.8125rem] text-muted-foreground">{t('profile.banner.empty')}</p>
-        )}
-        {current ? (
-          <>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem onSelect={() => save.mutate(null)}>
-              <RiCloseFill />
-              {t('profile.banner.none')}
-            </DropdownMenuItem>
-          </>
-        ) : null}
-      </DropdownMenuContent>
-    </DropdownMenu>
-  )
-}
-
 function ProfileCard({ profile, nav }: { profile: UserProfile; nav?: ReactNode }) {
   const { t, i18n } = useTranslation()
   const compact = new Intl.NumberFormat(i18n.language, { notation: 'compact', maximumFractionDigits: 1 })
@@ -284,7 +225,6 @@ function ProfileCard({ profile, nav }: { profile: UserProfile; nav?: ReactNode }
     <aside className="shrink-0 overflow-hidden rounded-2xl bg-surface lg:sticky lg:top-[calc(var(--page-top,2.5rem)*2)] lg:w-72 lg:self-start">
       <div className="relative h-24 overflow-hidden bg-linear-to-br from-accent/45 via-accent/15 to-transparent">
         {profile.banner ? <img src={profile.banner} alt="" className="absolute inset-0 size-full scale-110 object-cover object-[50%_30%] blur-[2px]" /> : null}
-        {self ? <BannerPicker username={profile.user.username} canSeeList={profile.canSeeList} /> : null}
       </div>
       <div className="flex flex-col px-5 pb-5">
         <UserAvatar user={profile.user} className="relative -mt-10 size-20 text-2xl ring-4 ring-surface" />
@@ -294,12 +234,12 @@ function ProfileCard({ profile, nav }: { profile: UserProfile; nav?: ReactNode }
         {profile.bio ? <p className="mt-3 whitespace-pre-line text-sm">{profile.bio}</p> : null}
         <div className="-mx-2 mt-4 flex gap-2">
           {self ? (
-            <Button asChild variant="secondary" className="flex-1">
-              <TLink to="/settings/profile">
+            <ProfileEditDialog>
+              <Button variant="secondary" className="flex-1">
                 <RiEdit2Fill />
                 {t('profile.edit')}
-              </TLink>
-            </Button>
+              </Button>
+            </ProfileEditDialog>
           ) : (
             <>
               <div className="flex min-w-0 flex-1 *:flex-1 [&_button]:flex-1">
@@ -404,7 +344,7 @@ function Overview({ profile }: { profile: UserProfile }) {
   if (!self && !profile.canSeeActivity && !profile.canSeeStats) return <EmptyState mood="sleepy" title={t('profile.noOverview')} />
   return (
     <div className="grow-empty flex flex-col gap-6">
-      {profile.canSeeStats ? <RecapWidget username={profile.user.username} /> : null}
+      {profile.canSeeStats ? <RecapWidget username={profile.user.username} self={self} name={nameOf(profile.user)} /> : null}
       {profile.canSeeActivity ? (
         <section className="grow-empty">
           <ActivityFeed
