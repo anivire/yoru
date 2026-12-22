@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { PROFILE_FAVORITES_MAX, type PersonCard, type UserProfile } from '@yoru/shared'
+import { FAVORITE_FILTER, type PersonCard, type UserProfile } from '@yoru/shared'
 import {
   Button,
   DropdownMenu,
@@ -8,6 +8,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
   EmptyState,
+  Image,
   Skeleton,
   Tooltip,
   cn,
@@ -24,22 +25,23 @@ import {
   RiFileTextFill,
   RiForbidFill,
   RiGroupFill,
+  RiImageEditFill,
   RiImageFill,
   RiLockFill,
   RiLockUnlockFill,
   RiMore2Fill,
   RiPlayCircleFill,
+  RiPulseFill,
   RiText,
   RiTimeFill,
   RiUserAddFill,
-  RiUserFill,
   RiUserFollowFill,
 } from '@remixicon/react'
 import { Fragment, type ReactNode, useDeferredValue, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useParams, useSearchParams } from 'react-router'
 import { Page } from '../components/app-shell'
-import { AnimeCard, PosterGrid } from '../components/anime-cards'
+import { AnimeTitle } from '../lib/anime-title'
 import { PosterGridSkeleton } from '../components/skeletons'
 import { TLink } from '../components/transition-link'
 import { UserAvatar, nameOf } from '../components/user-avatar'
@@ -48,7 +50,6 @@ import { formatDate } from '../lib/format'
 import { errorMessage, useUser } from '../lib/queries'
 import { useDocumentTitle } from '../lib/title'
 import { ActivityFeed, FeedSkeleton } from './feed'
-import { FavoritesDialog } from '../components/favorites-editor'
 import { ListBrowser } from './shared-list'
 import { StatsSkeleton, StatsView } from './stats'
 import { UserGrid, UserGridSkeleton } from '../components/user-grid'
@@ -213,6 +214,62 @@ function TabHeader({ option }: { option?: TabOption }) {
   )
 }
 
+function BannerPicker({ username, canSeeList }: { username: string; canSeeList: boolean }) {
+  const { t } = useTranslation()
+  const client = useQueryClient()
+  const settings = useQuery({ queryKey: ['my-profile'], queryFn: api.myProfile })
+  const favorites = useQuery({
+    queryKey: ['profile', username, 'list', 'favorites'],
+    queryFn: () => api.profileList(username, { status: FAVORITE_FILTER, limit: 24 }),
+    enabled: canSeeList,
+  })
+  const save = useMutation({
+    mutationFn: (bannerMalId: number | null) => api.updateProfile({ bannerMalId }),
+    onSuccess: (data) => {
+      client.setQueryData(['my-profile'], data)
+      void client.invalidateQueries({ queryKey: ['profile', username], exact: true })
+    },
+    onError: (e) => toast.error(errorMessage(e, t)),
+  })
+  const items = favorites.data?.items ?? []
+  const current = settings.data?.bannerMalId ?? null
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="ghost" size="icon-sm" aria-label={t('profile.banner.change')} loading={save.isPending} className="absolute right-2 top-2 rounded-full bg-black/45 text-white hover:bg-black/65 hover:text-white">
+          <RiImageEditFill />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent className="max-h-80 w-64 overflow-y-auto">
+        {items.length ? (
+          items.map((entry) => (
+            <DropdownMenuItem key={entry.malId} onSelect={() => save.mutate(entry.malId)}>
+              <span className="aspect-[2/3] w-6 shrink-0 overflow-hidden rounded bg-muted">
+                {entry.anime.imageUrl ? <Image src={entry.anime.imageUrl} alt="" loading="lazy" className="h-full w-full object-cover" /> : null}
+              </span>
+              <span className="min-w-0 flex-1 truncate">
+                <AnimeTitle anime={entry.anime} />
+              </span>
+              {entry.malId === current ? <RiCheckFill className="text-accent" /> : null}
+            </DropdownMenuItem>
+          ))
+        ) : (
+          <p className="px-3 py-2 text-[0.8125rem] text-muted-foreground">{t('profile.banner.empty')}</p>
+        )}
+        {current ? (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onSelect={() => save.mutate(null)}>
+              <RiCloseFill />
+              {t('profile.banner.none')}
+            </DropdownMenuItem>
+          </>
+        ) : null}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
+
 function ProfileCard({ profile, nav }: { profile: UserProfile; nav?: ReactNode }) {
   const { t, i18n } = useTranslation()
   const compact = new Intl.NumberFormat(i18n.language, { notation: 'compact', maximumFractionDigits: 1 })
@@ -224,9 +281,10 @@ function ProfileCard({ profile, nav }: { profile: UserProfile; nav?: ReactNode }
     profile.canSeeFriends ? { label: t('profile.tabs.friends'), value: profile.friends, icon: <RiGroupFill className="text-info" /> } : null,
   ].filter((stat) => stat !== null)
   return (
-    <aside className="shrink-0 overflow-hidden rounded-2xl bg-surface lg:sticky lg:top-[calc(var(--page-top,2.5rem)*2)] lg:w-64 lg:self-start">
+    <aside className="shrink-0 overflow-hidden rounded-2xl bg-surface lg:sticky lg:top-[calc(var(--page-top,2.5rem)*2)] lg:w-72 lg:self-start">
       <div className="relative h-24 overflow-hidden bg-linear-to-br from-accent/45 via-accent/15 to-transparent">
         {profile.banner ? <img src={profile.banner} alt="" className="absolute inset-0 size-full scale-110 object-cover object-[50%_30%] blur-[2px]" /> : null}
+        {self ? <BannerPicker username={profile.user.username} canSeeList={profile.canSeeList} /> : null}
       </div>
       <div className="flex flex-col px-5 pb-5">
         <UserAvatar user={profile.user} className="relative -mt-10 size-20 text-2xl ring-4 ring-surface" />
@@ -343,31 +401,10 @@ function ProfileStats({ username }: { username: string }) {
 function Overview({ profile }: { profile: UserProfile }) {
   const { t } = useTranslation()
   const self = profile.relation === 'self'
-  if (!self && !profile.favorites.length && !profile.canSeeActivity && !profile.canSeeStats) return <EmptyState mood="sleepy" title={t('profile.noOverview')} />
+  if (!self && !profile.canSeeActivity && !profile.canSeeStats) return <EmptyState mood="sleepy" title={t('profile.noOverview')} />
   return (
     <div className="grow-empty flex flex-col gap-6">
       {profile.canSeeStats ? <RecapWidget username={profile.user.username} /> : null}
-      {profile.favorites.length || self ? (
-        <section>
-          <div className="mb-3 flex items-center justify-between gap-3">
-            <h2 className="text-sm font-semibold">{t('profile.favorites')}</h2>
-            {self ? (
-              <div className="-my-1.5">
-                <FavoritesDialog />
-              </div>
-            ) : null}
-          </div>
-          {profile.favorites.length ? (
-            <PosterGrid>
-              {profile.favorites.map((anime) => (
-                <AnimeCard key={anime.malId} anime={anime} />
-              ))}
-            </PosterGrid>
-          ) : (
-            <p className="text-sm text-muted-foreground">{t('profile.noFavorites', { count: PROFILE_FAVORITES_MAX })}</p>
-          )}
-        </section>
-      ) : null}
       {profile.canSeeActivity ? (
         <section className="grow-empty">
           <ActivityFeed
@@ -415,7 +452,7 @@ function TabSkeleton({ tab }: { tab: Tab }) {
 
 function ProfileCardSkeleton() {
   return (
-    <div className="shrink-0 overflow-hidden rounded-2xl bg-surface lg:w-64 lg:self-start">
+    <div className="shrink-0 overflow-hidden rounded-2xl bg-surface lg:w-72 lg:self-start">
       <Skeleton className="h-24 rounded-none" />
       <div className="flex flex-col gap-2 px-5 pb-5">
         <Skeleton className="-mt-10 size-20 shrink-0 rounded-full ring-4 ring-surface" />
@@ -460,7 +497,7 @@ export function ProfilePage() {
   const showTabs = Boolean(data && !data.blocked && !everythingHidden && !data.restricted)
   const tabs: TabOption[] = data
     ? [
-        { value: 'overview', label: t('profile.tabs.overview'), icon: <RiUserFill /> },
+        { value: 'overview', label: t('profile.tabs.overview'), icon: <RiPulseFill /> },
         { value: 'list', label: t('profile.tabs.list'), icon: <RiBookShelfFill />, disabled: !data.canSeeList, title: data.canSeeList ? undefined : t('profile.hidden') },
         { value: 'stats', label: t('profile.tabs.stats'), icon: <RiBarChart2Fill />, disabled: !data.canSeeStats, title: data.canSeeStats ? undefined : t('profile.hidden') },
         { value: 'friends', label: t('profile.tabs.friends'), icon: <RiGroupFill />, count: data.canSeeFriends ? data.friends : undefined, disabled: !data.canSeeFriends, title: data.canSeeFriends ? undefined : t('profile.hidden') },
