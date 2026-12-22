@@ -146,7 +146,7 @@ export const jikan = {
   },
   async ping(): Promise<boolean> {
     try {
-      const res = await fetch(sourceUrl('jikan') + '/anime/1', { signal: AbortSignal.timeout(8000) })
+      const res = await upstream('jikan', 'Jikan', sourceUrl('jikan') + '/anime/1', { timeoutMs: 8000 })
       return res.ok
     } catch {
       return false

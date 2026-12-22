@@ -4,7 +4,7 @@ import { db, now } from '../db/client'
 import { providerMappings } from '../db/schema'
 import { env } from '../env'
 import type { UserRow } from '../lib/auth'
-import { UpstreamError, badRequest } from '../lib/http'
+import { UpstreamError, badRequest, upstream } from '../lib/http'
 import { getSetting } from '../lib/settings'
 import { setLatestEpisode } from './anime'
 import { anime365, seriesTitle } from './anime365'
@@ -114,7 +114,7 @@ export async function subtitlesFor(user: UserRow, translationId: number): Promis
     subtitleUrls.set(translationId, url)
     if (subtitleUrls.size > 500) subtitleUrls.delete(subtitleUrls.keys().next().value!)
   }
-  const res = await fetch(url, { headers: { 'User-Agent': env.userAgent }, signal: AbortSignal.timeout(20_000) })
+  const res = await upstream('anime365', 'Anime365 subtitles', url, { headers: { Accept: '*/*' }, timeoutMs: 20_000 })
   if (!res.ok) throw new UpstreamError('anime365', res.status, `Subtitles HTTP ${res.status}`)
   return new Response(res.body, {
     headers: {
