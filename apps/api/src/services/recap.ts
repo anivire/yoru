@@ -130,7 +130,7 @@ export function recap(userId: number, viewerId: number, requested: number | null
   return {
     year,
     years,
-    inProgress: year === Number(new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric' }).format(new Date())),
+    inProgress: !ready.includes(year) && year === Number(new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric' }).format(new Date())),
     episodes: events.length,
     minutes: Math.round(minutes),
     titles: ids.length,
