@@ -1,8 +1,8 @@
 import { useInfiniteQuery } from '@tanstack/react-query'
-import { Button, EmptyState, Skeleton, cn } from '@yoru/ui'
+import { Button, EmptyState, Skeleton } from '@yoru/ui'
 import { useTranslation } from 'react-i18next'
 import { useLocation, useParams } from 'react-router'
-import { AnimeCard, GLASS_CHIP, PosterGrid } from '../components/anime-cards'
+import { AnimeCard, PosterGrid } from '../components/anime-cards'
 import { Page } from '../components/app-shell'
 import { type Crumb, Breadcrumbs } from '../components/breadcrumbs'
 import { LinkChips, ServiceLinkChips } from '../components/service-links'
@@ -68,9 +68,6 @@ export function StudioPage() {
           <StudioLogo studio={first.studio} className={LOGO_CLASS} />
           <div className="flex w-full min-w-0 flex-1 flex-col items-center gap-3 text-center sm:items-stretch sm:text-left">
             <h1 className="line-clamp-2 text-2xl font-semibold tracking-tight sm:text-4xl">{first.studio.name}</h1>
-            <div className="flex flex-wrap justify-center gap-1.5 sm:justify-start">
-              <span className={cn('inline-flex h-6 items-center rounded-full px-2.5 text-xs font-medium', GLASS_CHIP)}>{t('studio.title')}</span>
-            </div>
             <LinkChips>
               <ServiceLinkChips links={first.links} />
             </LinkChips>

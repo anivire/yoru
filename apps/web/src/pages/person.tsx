@@ -5,7 +5,7 @@ import { RiGlobalLine } from '@remixicon/react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLocation, useParams } from 'react-router'
-import { AnimeCard, GLASS_CHIP } from '../components/anime-cards'
+import { AnimeCard } from '../components/anime-cards'
 import { Page } from '../components/app-shell'
 import { type Crumb, Breadcrumbs } from '../components/breadcrumbs'
 import MarkdownRender from '../components/markdown-render'
@@ -75,9 +75,6 @@ function PersonHeader({ person, crumbs }: { person: Person; crumbs: Crumb[] }) {
           <div className="w-full">
             <h1 className="line-clamp-3 text-2xl font-semibold tracking-tight sm:line-clamp-2 sm:text-4xl">{person.name}</h1>
             {person.nativeName ? <div className="mt-1 text-base font-medium text-muted-foreground sm:truncate sm:text-lg sm:font-normal">{person.nativeName}</div> : null}
-          </div>
-          <div className="flex flex-wrap justify-center gap-1.5 sm:justify-start">
-            <span className={cn('inline-flex h-6 items-center rounded-full px-2.5 text-xs font-medium', GLASS_CHIP)}>{t('anime.seiyu')}</span>
           </div>
           <PersonLinks person={person} />
           {facts.length ? (
