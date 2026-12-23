@@ -93,8 +93,8 @@ function a365Status(s: A365Series): string {
   const [seasonName, seasonYear] = (s.season ?? '').toLowerCase().split(' ')
   const month = seasonName ? SEASON_START_MONTH[seasonName] : undefined
   const year = Number(seasonYear) || s.year
-  if (month !== undefined && year && Date.UTC(year, month, 1) > Date.now()) return 'upcoming'
-  if (s.episodes && !s.episodes.length) return 'upcoming'
+  if (!year) return 'upcoming'
+  if (month !== undefined && Date.UTC(year, month, 1) > Date.now()) return 'upcoming'
   return 'finished'
 }
 
