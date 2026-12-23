@@ -1,9 +1,10 @@
 import type { RecapData, RecapTitle } from '@yoru/shared'
-import { and, eq, gte, inArray, lt, ne, sql } from 'drizzle-orm'
+import { and, desc, eq, gte, inArray, lt, ne, sql } from 'drizzle-orm'
 import { db } from '../db/client'
 import { activity, anime, animeNotes, comments, feedEvents, listEntries, providerReleases, reactions, recommendations } from '../db/schema'
 import { type AnimeRow, toSummary } from './anime'
-import { cardsFor, friendIds } from './social'
+import { feedItems } from './feed'
+import { cardsFor, friendIds, hiddenUserIds } from './social'
 import { episodeMinutes, validZone } from './stats'
 
 const MIN_EPISODES = 10
@@ -214,25 +215,85 @@ function recapFresh(events: { malId: number; episode: number; createdAt: string 
 function recapCommunity(userId: number, viewerId: number, year: number): RecapData['community'] {
   const from = `${year}-01-01`
   const to = `${year + 1}-01-01`
+  const self = viewerId === userId
   const count = (query: { get: () => { count: number } | undefined }) => query.get()?.count ?? 0
-  const result = {
-    comments: count(db.select({ count: sql<number>`count(*)` }).from(comments).where(and(eq(comments.userId, userId), gte(comments.createdAt, from), lt(comments.createdAt, to)))),
-    notes: count(
-      db
-        .select({ count: sql<number>`count(*)` })
-        .from(animeNotes)
-        .where(and(eq(animeNotes.userId, userId), gte(animeNotes.createdAt, from), lt(animeNotes.createdAt, to), viewerId === userId ? undefined : eq(animeNotes.private, false))),
-    ),
-    reactions: count(
-      db
-        .select({ count: sql<number>`count(*)` })
+  const commentsWhere = and(eq(comments.userId, userId), gte(comments.createdAt, from), lt(comments.createdAt, to))
+  const notesWhere = and(eq(animeNotes.userId, userId), gte(animeNotes.createdAt, from), lt(animeNotes.createdAt, to), self ? undefined : eq(animeNotes.private, false))
+  const reactionsWhere = and(eq(feedEvents.userId, userId), ne(reactions.userId, userId), gte(reactions.createdAt, from), lt(reactions.createdAt, to))
+  const recommendationsWhere = and(eq(recommendations.userId, userId), gte(recommendations.createdAt, from), lt(recommendations.createdAt, to))
+  const totals = {
+    comments: count(db.select({ count: sql<number>`count(*)` }).from(comments).where(commentsWhere)),
+    notes: count(db.select({ count: sql<number>`count(*)` }).from(animeNotes).where(notesWhere)),
+    reactions: count(db.select({ count: sql<number>`count(*)` }).from(reactions).innerJoin(feedEvents, eq(feedEvents.id, reactions.eventId)).where(reactionsWhere)),
+    recommendations: count(db.select({ count: sql<number>`count(*)` }).from(recommendations).where(recommendationsWhere)),
+  }
+  if (!Object.values(totals).some(Boolean)) return null
+  const commentCandidates = self ? db.select().from(comments).where(commentsWhere).orderBy(desc(comments.createdAt)).limit(20).all() : []
+  const eventIds = commentCandidates.filter((c) => c.targetType === 'event').map((c) => c.targetId)
+  const noteIds = commentCandidates.filter((c) => c.targetType === 'note').map((c) => c.targetId)
+  const eventTargets = new Map(eventIds.length ? db.select({ id: feedEvents.id, malId: feedEvents.malId, userId: feedEvents.userId }).from(feedEvents).where(inArray(feedEvents.id, eventIds)).all().map((r) => [r.id, r]) : [])
+  const noteTargets = new Map(noteIds.length ? db.select({ id: animeNotes.id, malId: animeNotes.malId, userId: animeNotes.userId }).from(animeNotes).where(inArray(animeNotes.id, noteIds)).all().map((r) => [r.id, r]) : [])
+  const hidden = self ? hiddenUserIds(userId) : new Set<number>()
+  const commentTarget = (c: (typeof commentCandidates)[number]) => (c.targetType === 'event' ? eventTargets : noteTargets).get(c.targetId)
+  const commentRows = commentCandidates.filter((c) => {
+    const target = commentTarget(c)
+    return target && !hidden.has(target.userId)
+  }).slice(0, 3)
+  const noteRows = db.select().from(animeNotes).where(notesWhere).orderBy(desc(animeNotes.createdAt)).limit(3).all()
+  const recommendationRows = self ? db.select().from(recommendations).where(recommendationsWhere).orderBy(desc(recommendations.createdAt)).limit(10).all().filter((r) => !hidden.has(r.friendId)).slice(0, 3) : []
+  const topEvents = self
+    ? db
+        .select({ eventId: reactions.eventId })
         .from(reactions)
         .innerJoin(feedEvents, eq(feedEvents.id, reactions.eventId))
-        .where(and(eq(feedEvents.userId, userId), ne(reactions.userId, userId), gte(reactions.createdAt, from), lt(reactions.createdAt, to))),
-    ),
-    recommendations: count(db.select({ count: sql<number>`count(*)` }).from(recommendations).where(and(eq(recommendations.userId, userId), gte(recommendations.createdAt, from), lt(recommendations.createdAt, to)))),
+        .where(reactionsWhere)
+        .groupBy(reactions.eventId)
+        .orderBy(desc(sql`count(*)`), desc(reactions.eventId))
+        .limit(3)
+        .all()
+        .map((r) => r.eventId)
+    : []
+  const emojiRows = topEvents.length
+    ? db
+        .select({ eventId: reactions.eventId, emoji: reactions.emoji, count: sql<number>`count(*)` })
+        .from(reactions)
+        .innerJoin(feedEvents, eq(feedEvents.id, reactions.eventId))
+        .where(and(reactionsWhere, inArray(reactions.eventId, topEvents)))
+        .groupBy(reactions.eventId, reactions.emoji)
+        .orderBy(desc(sql`count(*)`))
+        .all()
+    : []
+  const eventItems = new Map(feedItems(userId, topEvents).map((item) => [item.id, item]))
+  const reactedEvents = topEvents.flatMap((id) => {
+    const item = eventItems.get(id)
+    return item ? [{ item, reactions: emojiRows.filter((r) => r.eventId === id).map(({ emoji, count }) => ({ emoji, count })) }] : []
+  })
+  const rows = animeRows([...new Set([...commentRows.map((c) => commentTarget(c)?.malId), ...noteRows.map((n) => n.malId), ...recommendationRows.map((r) => r.malId)].filter((id): id is number => id !== undefined))])
+  const cards = cardsFor([userId, ...recommendationRows.map((r) => r.friendId), ...commentRows.map((c) => commentTarget(c)!.userId)])
+  const summary = (malId: number | undefined) => {
+    const row = malId === undefined ? undefined : rows.get(malId)
+    return row ? toSummary(row) : null
   }
-  return Object.values(result).some(Boolean) ? result : null
+  return {
+    ...totals,
+    author: cards.get(userId)!,
+    latestComments: commentRows.flatMap((c) => {
+      const target = commentTarget(c)!
+      const a = summary(target.malId)
+      const owner = cards.get(target.userId)
+      return a && owner ? [{ text: c.text, createdAt: c.createdAt, anime: a, target: { type: c.targetType, id: c.targetId, owner } }] : []
+    }),
+    latestNotes: noteRows.flatMap((n) => {
+      const a = summary(n.malId)
+      return a ? [{ text: n.text, episode: n.episode, private: n.private, createdAt: n.createdAt, anime: a }] : []
+    }),
+    reactedEvents,
+    latestRecommendations: recommendationRows.flatMap((r) => {
+      const a = summary(r.malId)
+      const friend = cards.get(r.friendId)
+      return a && friend ? [{ anime: a, friend, message: r.message }] : []
+    }),
+  }
 }
 
 function recapFriends(userId: number, ids: number[], own: Map<number, { score: number | null }>): RecapData['friends'] {

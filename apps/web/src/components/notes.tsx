@@ -58,7 +58,7 @@ function NoteForm({ initial, submitLabel, pending, onSubmit, onCancel }: { initi
   )
 }
 
-export function NoteBody({ note }: { note: AnimeNote }) {
+export function NoteBody({ note }: { note: Pick<AnimeNote, 'episode' | 'private' | 'text'> }) {
   const { t } = useTranslation()
   return (
     <div className="flex flex-col gap-1.5">

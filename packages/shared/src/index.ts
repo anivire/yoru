@@ -479,7 +479,17 @@ export interface RecapData {
   critic: { diff: number; count: number; find: { anime: AnimeSummary; score: number; community: number } | null } | null
   eras: { oldest: { anime: AnimeSummary }; averageYear: number; freshShare: number } | null
   fresh: { episodes: number; fastest: { anime: AnimeSummary; episode: number; minutes: number } } | null
-  community: { comments: number; notes: number; reactions: number; recommendations: number } | null
+  community: {
+    comments: number
+    notes: number
+    reactions: number
+    recommendations: number
+    author: UserCard
+    latestComments: { text: string; createdAt: string; anime: AnimeSummary; target: { type: 'event' | 'note'; id: number; owner: UserCard } }[]
+    latestNotes: { text: string; episode: number | null; private: boolean; createdAt: string; anime: AnimeSummary }[]
+    reactedEvents: { item: FeedItem; reactions: { emoji: string; count: number }[] }[]
+    latestRecommendations: { anime: AnimeSummary; friend: UserCard; message: string | null }[]
+  } | null
 }
 
 export interface UserStats {
