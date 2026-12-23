@@ -4,7 +4,7 @@ import { db, now } from '../db/client'
 import { imports, listEntries, oauthStates } from '../db/schema'
 import { env } from '../env'
 import { randomToken } from '../lib/crypto'
-import { UpstreamError, upstreamJson } from '../lib/http'
+import { UpstreamError, upstream, upstreamJson } from '../lib/http'
 import { oauthConfig, sourceEnabled, sourceUrl } from '../lib/sources'
 import { isoDate } from '../lib/time'
 import { upsertAnime } from './anime'
@@ -84,16 +84,11 @@ export function consumeState(provider: ImportProvider, state: string) {
 }
 
 async function postToken(url: string, body: Record<string, string>, json: boolean, extraHeaders: Record<string, string> = {}) {
-  const res = await fetch(url, {
+  const res = await upstream('oauth', 'Token exchange', url, {
     method: 'POST',
-    headers: {
-      Accept: 'application/json',
-      'Content-Type': json ? 'application/json' : 'application/x-www-form-urlencoded',
-      'User-Agent': env.userAgent,
-      ...extraHeaders,
-    },
+    headers: { 'Content-Type': json ? 'application/json' : 'application/x-www-form-urlencoded', ...extraHeaders },
     body: json ? JSON.stringify(body) : new URLSearchParams(body).toString(),
-    signal: AbortSignal.timeout(20_000),
+    timeoutMs: 20_000,
   })
   if (!res.ok) throw new UpstreamError('oauth', res.status, `Token exchange failed: HTTP ${res.status} ${await res.text()}`)
   const data = (await res.json()) as { access_token?: string }

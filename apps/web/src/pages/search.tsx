@@ -1,14 +1,19 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { ANIME_TYPES, SEARCH_FEATURES, type SearchFeature } from '@yoru/shared'
-import { Button, EmptyState, Input, Select, cn } from '@yoru/ui'
+import { Button, EmptyState, Image, Input, Select, cn } from '@yoru/ui'
 import { RiBroadcastFill, RiCloseFill, RiSearchFill as SearchIcon, RiSortDesc, RiTvFill } from '@remixicon/react'
-import { useEffect, useRef, useState } from 'react'
+import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router'
-import { AnimeCard, PosterGrid } from '../components/anime-cards'
+import { AnimeCard, PosterGrid, Rail } from '../components/anime-cards'
+import type { Crumb } from '../components/breadcrumbs'
 import { PosterGridSkeleton } from '../components/skeletons'
 import { RandomWheel } from '../components/random-anime'
-import { Page, PageHeader } from '../components/app-shell'
+import { StudioLogo, studioKey, useStudios } from '../components/studio-logo'
+import { TLink } from '../components/transition-link'
+import { seiyuuPath, studioPath } from '../lib/anime-title'
+import { Page, Section, ShowMoreButton } from '../components/app-shell'
+import { DiscoverSections, DiscoverTop } from '../components/discover-sections'
 import { api } from '../lib/api'
 import { useListMarks } from '../lib/queries'
 import { useDocumentTitle } from '../lib/title'
@@ -17,12 +22,75 @@ const ANY = '__any'
 const ORDERS = ['popularity', 'score', 'start_date', 'title', 'members'] as const
 const STATUSES = ['airing', 'complete', 'upcoming'] as const
 const TAG_LIMIT = 16
+const STUDIO_LIMIT = 16
+
+function RailSection({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <Section title={title} className="mb-10">
+      <Rail size="poster">{children}</Rail>
+    </Section>
+  )
+}
+
+function TileLink({ to, from, label, children }: { to: string; from: Crumb; label: string; children: ReactNode }) {
+  return (
+    <TLink to={to} state={{ from }} className="group flex shrink-0 flex-col gap-2">
+      <div className="overflow-hidden rounded-xl transition-[filter] duration-200 group-hover:brightness-110">{children}</div>
+      <div className="line-clamp-2 px-0.5 text-sm font-medium leading-snug transition-colors group-hover:text-accent">{label}</div>
+    </TLink>
+  )
+}
+
+function useStudioMatches(q: string) {
+  const { list } = useStudios()
+  const popular = useQuery({ queryKey: ['studios', 'popular'], queryFn: api.popularStudios, staleTime: Infinity, enabled: !q })
+  const key = studioKey(q)
+  if (!q) return popular.data ?? []
+  if (key.length < 2) return []
+  const rank = (name: string) => {
+    const k = studioKey(name)
+    return k === key ? 0 : k.startsWith(key) ? 1 : 2
+  }
+  return list
+    .filter((s) => studioKey(s.name).includes(key))
+    .sort((a, b) => rank(a.name) - rank(b.name) || Number(!a.imageUrl) - Number(!b.imageUrl))
+    .slice(0, STUDIO_LIMIT)
+}
+
+function SearchExtras({ q }: { q: string }) {
+  const { t } = useTranslation()
+  const studios = useStudioMatches(q)
+  const people = useQuery({ queryKey: ['people', q], queryFn: () => api.people(q), staleTime: 60 * 60_000, enabled: q.length >= 2 })
+  const from = { label: t('nav.search'), to: q ? `/search?q=${encodeURIComponent(q)}` : '/search' }
+  return (
+    <>
+      {q && people.data?.length ? (
+        <RailSection title={t('search.seiyuu')}>
+          {people.data.map((p) => (
+            <TileLink key={p.id} to={seiyuuPath(p.id, p.name)} from={from} label={p.name}>
+              <div className="aspect-[3/4] bg-muted">{p.imageUrl ? <Image src={p.imageUrl} alt="" loading="lazy" fallback className="size-full object-cover" /> : null}</div>
+            </TileLink>
+          ))}
+        </RailSection>
+      ) : null}
+      {studios.length ? (
+        <RailSection title={t('search.studios')}>
+          {studios.map((s) => (
+            <TileLink key={s.id} to={studioPath(s.id, s.name)} from={from} label={s.name}>
+              <StudioLogo studio={s} className="aspect-[4/3] w-full rounded-none text-4xl [&_img]:p-[16%]" />
+            </TileLink>
+          ))}
+        </RailSection>
+      ) : null}
+    </>
+  )
+}
 
 export function SearchPage() {
   const { t } = useTranslation()
   const [params, setParams] = useSearchParams()
   const q = params.get('q') ?? ''
-  useDocumentTitle(q ? `${q} · ${t('search.title')}` : t('search.title'))
+  useDocumentTitle(q ? `${q} · ${t('nav.search')}` : t('nav.search'))
   const [input, setInput] = useState(q)
   const filters = {
     type: params.get('type') ?? undefined,
@@ -78,9 +146,9 @@ export function SearchPage() {
   const filtered = Object.values(filters).some(Boolean)
   const features: readonly SearchFeature[] = results.data?.pages[0]?.features ?? SEARCH_FEATURES
   const randomParams = q || filtered || !features.includes('sort') ? { q, ...filters, sort: params.get('sort') ?? undefined } : { order_by: 'members', sort: 'desc' }
-  const [allTags, setAllTags] = useState(false)
   const selectedGenres = (filters.genres ?? '').split(',').filter(Boolean)
   const tags = genres.data ?? []
+  const [allTags, setAllTags] = useState(false)
   const visibleTags = allTags ? tags : tags.filter((g, i) => i < TAG_LIMIT || selectedGenres.includes(String(g.id)))
   const toggleGenre = (id: string) => {
     const next = new Set(selectedGenres)
@@ -89,20 +157,23 @@ export function SearchPage() {
     setFilter('genres', next.size ? [...next].join(',') : ANY)
   }
 
+  const searching = Boolean(q) || filtered
+
+  const hero = useQuery({ queryKey: ['discover', 'hero'], queryFn: () => api.discoverCollection('hero'), staleTime: 10 * 60_000 })
+
   return (
-    <Page>
-      <PageHeader title={t('search.title')} />
-      <div className="mb-8 flex flex-col gap-3">
-        <div className="relative">
-          <SearchIcon className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-subtle-foreground" />
-          <Input value={input} onChange={(e) => changeInput(e.target.value)} placeholder={t('search.placeholder')} className="h-11 rounded-xl pl-10 text-[0.9375rem]" autoFocus />
-          {input ? (
-            <button type="button" onClick={() => changeInput('')} className="absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer rounded-md p-1 text-subtle-foreground hover:text-foreground">
-              <RiCloseFill className="size-4" />
-            </button>
-          ) : null}
-        </div>
+    <>
+      <DiscoverTop items={hero.data ?? []} loading={hero.isPending} title={t('nav.search')}>
         <div className="flex flex-wrap gap-3">
+          <div className="relative w-full xl:w-auto xl:min-w-64 xl:flex-1">
+            <SearchIcon className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-subtle-foreground" />
+            <Input value={input} onChange={(e) => changeInput(e.target.value)} placeholder={t('search.placeholder')} className="h-11 rounded-xl pl-10 text-[0.9375rem]" autoFocus />
+            {input ? (
+              <button type="button" onClick={() => changeInput('')} className="absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer rounded-md p-1 text-subtle-foreground hover:text-foreground">
+                <RiCloseFill className="size-4" />
+              </button>
+            ) : null}
+          </div>
           <Select
             className="h-11 w-44 rounded-xl px-3.5"
             icon={<RiTvFill />}
@@ -130,65 +201,68 @@ export function SearchPage() {
           {filtered ? (
             <Button variant="ghost" className="h-11 rounded-xl px-3.5" onClick={() => setParams(q ? { q } : {}, { replace: true })}>
               <RiCloseFill />
-              {t('common.all')}
+              {t('search.reset')}
             </Button>
           ) : null}
-          <div className="flex gap-3 sm:ml-auto">
+          <div className="ml-auto flex xl:ml-0">
             <RandomWheel params={randomParams} />
           </div>
-        </div>
-        {tags.length ? (
-          <div className="flex flex-wrap gap-1.5">
-            {visibleTags.map((g) => {
-              const active = selectedGenres.includes(String(g.id))
-              return (
-                <button
-                  key={g.id}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => toggleGenre(String(g.id))}
-                  className={cn(
-                    'inline-flex h-7 cursor-pointer items-center rounded-full px-3 text-[0.8125rem] font-medium transition-colors',
-                    active ? 'bg-accent text-accent-foreground' : 'bg-field text-muted-foreground hover:bg-field-hover hover:text-foreground',
-                  )}
-                >
-                  {g.name}
+          {tags.length ? (
+            <div className="flex w-full flex-wrap gap-1.5">
+              {visibleTags.map((g) => {
+                const active = selectedGenres.includes(String(g.id))
+                return (
+                  <button
+                    key={g.id}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => toggleGenre(String(g.id))}
+                    className={cn(
+                      'inline-flex h-7 cursor-pointer items-center rounded-full px-3 text-[0.8125rem] font-medium transition-colors',
+                      active ? 'bg-accent text-accent-foreground' : 'bg-field text-muted-foreground hover:bg-field-hover hover:text-foreground',
+                    )}
+                  >
+                    {g.name}
+                  </button>
+                )
+              })}
+              {tags.length > TAG_LIMIT ? (
+                <button type="button" onClick={() => setAllTags(!allTags)} className="inline-flex h-7 cursor-pointer items-center px-2 text-[0.8125rem] font-medium text-subtle-foreground hover:text-foreground">
+                  {allTags ? t('search.lessTags') : t('search.moreTags', { count: tags.length - TAG_LIMIT })}
                 </button>
-              )
-            })}
-            {tags.length > TAG_LIMIT ? (
-              <button type="button" onClick={() => setAllTags(!allTags)} className="inline-flex h-7 cursor-pointer items-center px-2 text-[0.8125rem] font-medium text-subtle-foreground hover:text-foreground">
-                {allTags ? t('search.lessTags') : t('search.moreTags', { count: tags.length - TAG_LIMIT })}
-              </button>
-            ) : null}
-          </div>
-        ) : null}
-      </div>
-
-      <h2 className="mb-4 text-xl font-semibold tracking-tight">{q || filtered ? t('search.results') : t('search.seasonNow')}</h2>
-
-      {results.isPending ? (
-        <PosterGridSkeleton />
-      ) : results.isError ? (
-        <EmptyState mood="error" title={t('common.error')} description={results.error.message} action={<Button onClick={() => results.refetch()}>{t('common.retry')}</Button>} />
-      ) : !items.length ? (
-        <EmptyState title={t('search.nothing')} description={t('search.nothingHint')} />
-      ) : (
-        <>
-          <PosterGrid fullRows={results.hasNextPage}>
-            {items.map((a) => (
-              <AnimeCard key={a.malId} anime={a} mark={statuses?.[a.malId]} />
-            ))}
-          </PosterGrid>
-          {results.hasNextPage ? (
-            <div className="mt-8 flex justify-center">
-              <Button variant="secondary" loading={results.isFetchingNextPage} onClick={() => results.fetchNextPage()}>
-                {t('search.more')}
-              </Button>
+              ) : null}
             </div>
           ) : null}
-        </>
-      )}
-    </Page>
+        </div>
+      </DiscoverTop>
+      <Page className="pt-10 sm:pt-10">
+        {searching ? (
+          <div className="grow-empty">
+            {filtered ? null : <SearchExtras q={q} />}
+            <Section title={t('search.results')} className="mt-0 grow-empty">
+              {results.isPending ? (
+                <PosterGridSkeleton />
+              ) : results.isError ? (
+                <EmptyState mood="error" title={t('common.error')} description={results.error.message} action={<Button onClick={() => results.refetch()}>{t('common.retry')}</Button>} />
+              ) : !items.length ? (
+                <EmptyState title={t('search.nothing')} description={t('search.nothingHint')} />
+              ) : (
+                <>
+                  <PosterGrid fullRows={results.hasNextPage}>
+                    {items.map((a) => (
+                      <AnimeCard key={a.malId} anime={a} mark={statuses?.[a.malId]} />
+                    ))}
+                  </PosterGrid>
+                  {results.hasNextPage ? (
+                    <ShowMoreButton loading={results.isFetchingNextPage} onClick={() => results.fetchNextPage()} />
+                  ) : null}
+                </>
+              )}
+            </Section>
+          </div>
+        ) : null}
+        <DiscoverSections />
+      </Page>
+    </>
   )
 }

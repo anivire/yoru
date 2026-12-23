@@ -97,8 +97,9 @@ if (typeof document !== 'undefined') {
 }
 
 export function patchListEntry(client: QueryClient, malId: number, patch: Partial<ListEntry> | null) {
-  client.setQueriesData<InfiniteData<ListResponse>>({ queryKey: ['list'] }, (data) =>
-    data
+  const filter = { predicate: (query: { queryKey: readonly unknown[] }) => query.queryKey[0] === 'list' || (query.queryKey[0] === 'profile' && query.queryKey[2] === 'list') }
+  client.setQueriesData<InfiniteData<ListResponse>>(filter, (data) =>
+    data?.pages
       ? {
           ...data,
           pages: data.pages.map((page) => ({
@@ -138,6 +139,7 @@ function useEntryCache(malId: number) {
         void client.invalidateQueries({ queryKey: keys.listStatuses })
         void client.invalidateQueries({ queryKey: keys.home })
         void client.invalidateQueries({ queryKey: keys.episodes(malId) })
+        void client.invalidateQueries({ predicate: (query) => query.queryKey[0] === 'profile' && query.queryKey[2] === 'list' })
       }
     }
   }

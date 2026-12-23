@@ -165,6 +165,10 @@ export function feedEvent(viewerId: number, id: number): FeedItem {
   return item
 }
 
+export function feedItems(viewerId: number, ids: number[]): FeedItem[] {
+  return ids.length ? toItems(viewerId, eventRows(inArray(feedEvents.id, ids), ids.length)) : []
+}
+
 function eventRows(where: SQL | undefined, limit: number) {
   return db
     .select({ event: feedEvents, user: cardColumns, anime })

@@ -2,14 +2,13 @@ import { Button, Mascot, toast } from '@yoru/ui'
 import { RiRefreshFill } from '@remixicon/react'
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
+import { api } from '../lib/api'
 
 const POLL_MS = 60_000
 
 async function fetchBuild(): Promise<string | null> {
   try {
-    const res = await fetch('/api/build', { cache: 'no-store' })
-    if (!res.ok) return null
-    const data = (await res.json()) as { version: string; commit: string | null }
+    const data = await api.build()
     return `${data.version}:${data.commit ?? ''}`
   } catch {
     return null

@@ -2,7 +2,7 @@ import { useInfiniteQuery } from '@tanstack/react-query'
 import type { ChangeType, ChangelogEntry, ReleaseChannel } from '@yoru/shared'
 import { Button, EmptyState, Skeleton, cn } from '@yoru/ui'
 import { useTranslation } from 'react-i18next'
-import { Page, PageHeader } from '../components/app-shell'
+import { Page, PageHeader, ShowMoreButton } from '../components/app-shell'
 import { api } from '../lib/api'
 import { useDocumentTitle } from '../lib/title'
 
@@ -145,10 +145,8 @@ export function ChangelogPage() {
               <ReleaseBlock key={release.key} release={release} />
             ))}
             {log.hasNextPage ? (
-              <div className="relative flex justify-center pt-10">
-                <Button variant="secondary" loading={log.isFetchingNextPage} onClick={() => log.fetchNextPage()}>
-                  {t('search.more')}
-                </Button>
+              <div className="relative pl-8 pt-6 sm:pl-[11rem]">
+                <ShowMoreButton loading={log.isFetchingNextPage} onClick={() => log.fetchNextPage()} />
               </div>
             ) : null}
           </div>

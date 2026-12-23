@@ -34,6 +34,11 @@ export function animePath(malId: number, title?: string | null): string {
   return slug ? `/anime/${malId}-${slug}` : `/anime/${malId}`
 }
 
+export function studioPath(id: number, name?: string | null): string {
+  const slug = name ? animeSlug(name) : ''
+  return slug ? `/studio/${id}-${slug}` : `/studio/${id}`
+}
+
 export function seiyuuPath(id: number, name?: string | null): string {
   const slug = name ? animeSlug(name) : ''
   return slug ? `/seiyuu/${id}-${slug}` : `/seiyuu/${id}`

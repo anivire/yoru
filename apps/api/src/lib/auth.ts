@@ -47,7 +47,7 @@ export function toUser(row: UserRow): User {
     notifyRooms: row.notifyRooms,
     hasOwnAnime365Token: Boolean(row.anime365Token),
     hasSharedAnime365Token: Boolean(getSetting('anime365_token') || env.anime365Token),
-    russianTitles: featureEnabled('russianTitles') || primaryProvider('metadata') !== 'jikan',
+    russianTitles: featureEnabled('russianTitles') || primaryProvider('metadata') === 'anime365',
     createdAt: row.createdAt,
   }
 }

@@ -1,5 +1,5 @@
 import { STREAM_KINDS } from '@yoru/shared'
-import { Button, Card, Input, Segmented, Switch, cn } from '@yoru/ui'
+import { Button, Card, Input, Segmented, Switch, Tooltip, cn } from '@yoru/ui'
 import { DndContext, type DragEndEvent, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors } from '@dnd-kit/core'
 import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
@@ -34,9 +34,11 @@ function SortableAuthor({ author, index, onRemove }: { author: string; index: nu
       </button>
       <span className="w-4 shrink-0 text-xs tabular-nums text-subtle-foreground">{index + 1}</span>
       <span className="min-w-0 flex-1 truncate font-medium">{author}</span>
-      <Button size="icon-sm" variant="ghost" aria-label={t('settings.playerPrefs.remove')} title={t('settings.playerPrefs.remove')} onClick={onRemove}>
-        <RiCloseFill />
-      </Button>
+      <Tooltip content={t('settings.playerPrefs.remove')}>
+        <Button size="icon-sm" variant="ghost" aria-label={t('settings.playerPrefs.remove')} onClick={onRemove}>
+          <RiCloseFill />
+        </Button>
+      </Tooltip>
     </li>
   )
 }
@@ -147,16 +149,16 @@ export function PlayerTab() {
               <span className="text-[0.8125rem] text-muted-foreground">{t('settings.playerPrefs.suggestions')}</span>
               <div className="flex flex-wrap gap-1.5">
                 {suggestions.map(([author, count]) => (
-                  <button
-                    key={author}
-                    type="button"
-                    onClick={() => addAuthor(author)}
-                    title={t('settings.playerPrefs.pickedIn', { count })}
-                    className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-full bg-field pl-2 pr-3 text-[0.8125rem] font-medium transition-colors hover:bg-field-hover [&_svg]:size-3.5 [&_svg]:text-accent"
-                  >
-                    <RiAddFill />
-                    {author}
-                  </button>
+                  <Tooltip key={author} content={t('settings.playerPrefs.pickedIn', { count })}>
+                    <button
+                      type="button"
+                      onClick={() => addAuthor(author)}
+                      className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-full bg-field pl-2 pr-3 text-[0.8125rem] font-medium transition-colors hover:bg-field-hover [&_svg]:size-3.5 [&_svg]:text-accent"
+                    >
+                      <RiAddFill />
+                      {author}
+                    </button>
+                  </Tooltip>
                 ))}
               </div>
             </div>

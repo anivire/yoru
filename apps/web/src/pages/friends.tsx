@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Button, EmptyState, Input, Segmented, toast } from '@yoru/ui'
+import { Button, EmptyState, Input, Segmented, Tooltip, toast } from '@yoru/ui'
 import { RiCheckFill, RiCloseFill, RiGroupFill, RiSearchLine, RiUserReceivedFill } from '@remixicon/react'
 import { type ReactNode, useDeferredValue, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -92,12 +92,16 @@ export function FriendsPage() {
                 menu={false}
                 action={(user) => (
                   <>
-                    <Button size="icon-sm" variant="accent" aria-label={t('profile.accept')} title={t('profile.accept')} onClick={() => accept.mutate(user.id)}>
-                      <RiCheckFill />
-                    </Button>
-                    <Button size="icon-sm" variant="secondary" aria-label={t('profile.decline')} title={t('profile.decline')} onClick={() => remove.mutate(user.id)}>
-                      <RiCloseFill />
-                    </Button>
+                    <Tooltip content={t('profile.accept')}>
+                      <Button size="icon-sm" variant="accent" aria-label={t('profile.accept')} onClick={() => accept.mutate(user.id)}>
+                        <RiCheckFill />
+                      </Button>
+                    </Tooltip>
+                    <Tooltip content={t('profile.decline')}>
+                      <Button size="icon-sm" variant="secondary" aria-label={t('profile.decline')} onClick={() => remove.mutate(user.id)}>
+                        <RiCloseFill />
+                      </Button>
+                    </Tooltip>
                   </>
                 )}
               />

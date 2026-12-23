@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { SessionInfo } from '@yoru/shared'
-import { Badge, Button, Card, Skeleton, cn, toast } from '@yoru/ui'
+import { Badge, Button, Card, Skeleton, Tooltip, cn, toast } from '@yoru/ui'
 import { RiComputerFill, RiLogoutBoxRFill, RiSmartphoneFill, RiTabletFill } from '@remixicon/react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
@@ -66,21 +66,22 @@ function SessionRow({ session, onRevoke, pending }: { session: SessionInfo; onRe
           <div className="mt-0.5 text-xs text-muted-foreground sm:truncate">{meta.join(' · ')}</div>
         </div>
       </div>
-      <Button
-        variant="ghost"
-        size="sm"
-        loading={pending}
-        onClick={onRevoke}
-        aria-label={session.current ? t('settings.sessions.signOut') : t('settings.sessions.revoke')}
-        title={session.current ? t('settings.sessions.signOut') : t('settings.sessions.revoke')}
-        className={cn(
-          'w-full shrink-0 bg-field hover:bg-danger-soft hover:text-danger sm:w-auto sm:bg-transparent',
-          !session.current && 'sm:size-8 sm:px-0',
-        )}
-      >
-        <RiLogoutBoxRFill />
-        <span className={cn(!session.current && 'sm:hidden')}>{session.current ? t('settings.sessions.signOut') : t('settings.sessions.revoke')}</span>
-      </Button>
+      <Tooltip content={session.current ? t('settings.sessions.signOut') : t('settings.sessions.revoke')}>
+        <Button
+          variant="ghost"
+          size="sm"
+          loading={pending}
+          onClick={onRevoke}
+          aria-label={session.current ? t('settings.sessions.signOut') : t('settings.sessions.revoke')}
+          className={cn(
+            'w-full shrink-0 bg-field hover:bg-danger-soft hover:text-danger sm:w-auto sm:bg-transparent',
+            !session.current && 'sm:size-8 sm:px-0',
+          )}
+        >
+          <RiLogoutBoxRFill />
+          <span className={cn(!session.current && 'sm:hidden')}>{session.current ? t('settings.sessions.signOut') : t('settings.sessions.revoke')}</span>
+        </Button>
+      </Tooltip>
     </div>
   )
 }

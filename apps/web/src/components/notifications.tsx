@@ -1,6 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { DataSourceId, Notification, SocialNotification } from '@yoru/shared'
-import { Badge, Button, Image, Mascot, Popover, PopoverContent, PopoverTrigger, Skeleton, StatusDot, cn } from '@yoru/ui'
+import { Badge, Button, Image, Mascot, Popover, PopoverContent, PopoverTrigger, Skeleton, StatusDot, Tooltip, cn } from '@yoru/ui'
 import { RiCheckDoubleFill, RiDeleteBin6Fill, RiNotification3Fill, RiSparkling2Fill } from '@remixicon/react'
 import { useTranslation } from 'react-i18next'
 import { api } from '../lib/api'
@@ -105,11 +105,18 @@ function EpisodeItem({ n, list, onOpen }: { n: Notification; list: Notification[
               ? null
               : list.map((x) => {
                   const source = x.source ? (SOURCE_NAMES[x.source as DataSourceId] ?? x.source) : null
-                  return (
-                    <span key={x.id} title={source ?? undefined} className="min-w-0 truncate">
+                  const line = (
+                    <span className="min-w-0 truncate">
                       <span className={x.kind === 'sub' ? 'text-info' : x.kind === 'voice' ? 'text-warning' : 'text-muted-foreground'}>{x.kind === 'raw' ? t('notifications.airedBadge') : t(`notifications.${x.kind}`)}</span>
                       {x.author ?? source ? <span className="text-subtle-foreground"> {x.author ?? source}</span> : null}
                     </span>
+                  )
+                  return x.author && source ? (
+                    <Tooltip key={x.id} content={source}>
+                      {line}
+                    </Tooltip>
+                  ) : (
+                    <Fragment key={x.id}>{line}</Fragment>
                   )
                 })}
           </div>
@@ -134,7 +141,7 @@ function SocialItem({ n, onOpen }: { n: SocialNotification; onOpen: () => void }
       ) : n.imageUrl ? (
         <span className="relative h-14 w-10 shrink-0">
           <Image src={n.imageUrl} alt="" className="size-full rounded-md object-cover" loading="lazy" />
-          <UserAvatar user={n.actor} className="absolute -bottom-1 -right-1 size-5 text-[0.5rem] ring-2 ring-popover" />
+          <UserAvatar user={n.actor} className="absolute -bottom-1 -right-1 size-5 text-[0.625rem] ring-2 ring-popover" />
         </span>
       ) : (
         <UserAvatar user={n.actor} className="size-10" />

@@ -9,6 +9,7 @@ import { relativeTime } from '../lib/format'
 import { StatusIcon } from '../lib/list-status'
 import { errorMessage, optimistic, useUser } from '../lib/queries'
 import { scrollToTarget } from '../lib/scroll-target'
+import { Section } from './app-shell'
 import { TLink } from './transition-link'
 import { UserAvatar, nameOf } from './user-avatar'
 
@@ -66,11 +67,13 @@ export function ReactionBar({ eventId, reactions, comments, onComments, comments
         </Tooltip>
       ))}
       <Popover open={open} onOpenChange={setOpen}>
-        <PopoverTrigger asChild>
-          <Button size="icon-sm" variant="ghost" className="rounded-full" aria-label={t('social.react')} title={t('social.react')}>
-            <RiEmotionFill />
-          </Button>
-        </PopoverTrigger>
+        <Tooltip content={t('social.react')}>
+          <PopoverTrigger asChild>
+            <Button size="icon-sm" variant="ghost" className="rounded-full" aria-label={t('social.react')}>
+              <RiEmotionFill />
+            </Button>
+          </PopoverTrigger>
+        </Tooltip>
         <PopoverContent className="grid w-auto grid-cols-6 gap-1 p-1.5" align="start" side="top">
           {REACTIONS.map((emoji) => {
             const mine = reactions.some((r) => r.emoji === emoji && r.mine)
@@ -212,9 +215,11 @@ export function CommentThread({ target, id, focus = null }: { target: CommentTar
           className="min-h-10 flex-1 resize-none py-2"
           rows={1}
         />
-        <Button type="submit" size="icon" variant="accent" aria-label={t('social.send')} title={t('social.send')} disabled={!text.trim()} loading={add.isPending}>
-          <RiSendPlaneFill />
-        </Button>
+        <Tooltip content={t('social.send')}>
+          <Button type="submit" size="icon" variant="accent" aria-label={t('social.send')} disabled={!text.trim()} loading={add.isPending}>
+            <RiSendPlaneFill />
+          </Button>
+        </Tooltip>
       </form>
     </div>
   )
@@ -322,8 +327,7 @@ export function FriendsOnAnime({ malId, total }: { malId: number; total: number 
   const entries = useQuery({ queryKey: ['friend-entries', malId], queryFn: () => api.friendEntries(malId) })
   if (!entries.data?.length) return null
   return (
-    <section className="mt-10">
-      <h2 className="mb-4 text-xl font-semibold tracking-tight">{t('social.friendsWatching')}</h2>
+    <Section title={t('social.friendsWatching')}>
       <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,18rem),1fr))] gap-2">
         {entries.data.map((entry) => (
           <TLink key={entry.user.id} to={`/u/${entry.user.username}`} className="flex items-center gap-3 rounded-xl bg-surface py-3 pl-3 pr-4 transition-colors hover:bg-muted">
@@ -345,6 +349,6 @@ export function FriendsOnAnime({ malId, total }: { malId: number; total: number 
           </TLink>
         ))}
       </div>
-    </section>
+    </Section>
   )
 }

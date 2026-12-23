@@ -1,9 +1,8 @@
 import { LIST_STATUSES, type ListEntry, type ListStatus } from '@yoru/shared'
 import { Button, Popover, PopoverClose, PopoverContent, PopoverTrigger, Segmented, Select, StarIcon, Tooltip, cn } from '@yoru/ui'
 import { QuickNotes, useNoteCount } from './notes'
-import { EpisodeCount } from './anime-cards'
 import { RiAddFill, RiArrowDownSFill, RiBookmark3Fill, RiDeleteBin6Fill, RiEdit2Fill, RiHeart3Fill, RiHeart3Line, RiRepeatFill, RiStickyNoteFill, RiSubtractFill } from '@remixicon/react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useDeleteEntry, useSaveEntry } from '../lib/queries'
 import { STATUS_META, StatusIcon, StatusLabel, TONE_SOLID } from '../lib/list-status'
@@ -63,9 +62,7 @@ function EntryControls({ malId, entry, total, aired }: { malId: number; entry: L
         <button type="button" aria-label="-1" onClick={() => setProgress(entry.progress - 1)} className="grid h-full w-8 cursor-pointer place-items-center rounded-l-lg text-muted-foreground hover:bg-field-hover hover:text-foreground">
           <RiSubtractFill className="size-3.5" />
         </button>
-        <span className="min-w-16 px-1 text-center font-mono text-[0.8125rem]">
-          <EpisodeCount current={entry.progress} total={total} />
-        </span>
+        <EpisodeInput value={entry.progress} total={total} onCommit={setProgress} />
         <button
           type="button"
           aria-label="+1"
@@ -113,11 +110,13 @@ function EntryControls({ malId, entry, total, aired }: { malId: number; entry: L
         <DateField label={t('anime.startedAt')} value={entry.startedAt} onChange={(v) => save.mutate({ status: entry.status, startedAt: v })} />
         <DateField label={t('anime.completedAt')} value={entry.completedAt} onChange={(v) => save.mutate({ status: entry.status, completedAt: v })} />
       <Popover>
-        <PopoverTrigger asChild>
-          <Button variant="danger" size="icon" aria-label={t('common.remove')} title={t('common.remove')}>
-            <RiDeleteBin6Fill />
-          </Button>
-        </PopoverTrigger>
+        <Tooltip content={t('common.remove')}>
+          <PopoverTrigger asChild>
+            <Button variant="danger" size="icon" aria-label={t('common.remove')}>
+              <RiDeleteBin6Fill />
+            </Button>
+          </PopoverTrigger>
+        </Tooltip>
         <PopoverContent className="w-64 p-3" align="end">
           <p className="text-sm">{t('anime.removeConfirm')}</p>
           <div className="mt-3 flex justify-end gap-2">
@@ -179,6 +178,43 @@ function EntryTabs({ malId, entry, total, aired }: { malId: number; entry: ListE
   )
 }
 
+function EpisodeInput({ value, total, onCommit }: { value: number; total: number | null | undefined; onCommit: (value: number) => void }) {
+  const { t } = useTranslation()
+  const [draft, setDraft] = useState<string | null>(null)
+  const cancelled = useRef(false)
+  const commit = () => {
+    if (!cancelled.current && draft !== null && draft !== '') onCommit(Number(draft))
+    cancelled.current = false
+    setDraft(null)
+  }
+  return (
+    <label className="flex min-w-16 cursor-text items-center justify-center px-1 font-mono text-[0.8125rem] tabular-nums">
+      <input
+        value={draft ?? String(value)}
+        inputMode="numeric"
+        aria-label={t('anime.progress')}
+        onFocus={(e) => {
+          setDraft(String(value))
+          e.currentTarget.select()
+        }}
+        onChange={(e) => setDraft(e.target.value.replace(/\D/g, '').slice(0, 4))}
+        onBlur={commit}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') e.currentTarget.blur()
+          if (e.key === 'Escape') {
+            e.stopPropagation()
+            cancelled.current = true
+            e.currentTarget.blur()
+          }
+        }}
+        style={{ width: `${Math.max(1, (draft ?? String(value)).length)}ch` }}
+        className="bg-transparent text-right outline-none"
+      />
+      <span className="opacity-55">/{total ?? '?'}</span>
+    </label>
+  )
+}
+
 export function ListEditorPanel({ malId, entry, total, aired, notes }: { malId: number; entry: ListEntry | null; total: number | null; aired: number | null; notes?: boolean }) {
   if (!entry) return <StatusChoice malId={malId} />
   return notes ? <EntryTabs malId={malId} entry={entry} total={total} aired={aired} /> : <EntryControls malId={malId} entry={entry} total={total} aired={aired} />
@@ -186,6 +222,15 @@ export function ListEditorPanel({ malId, entry, total, aired, notes }: { malId: 
 
 export const EDITOR_PANEL_CLASS = 'flex max-h-[calc(100dvh-1.5rem)] w-[min(28rem,calc(100vw-2rem))] flex-col overflow-y-auto p-3'
 export const CHOICE_PANEL_CLASS = 'max-h-[calc(100dvh-1.5rem)] w-56 overflow-y-auto p-1.5'
+
+export function panelOffset(trigger: DOMRect | null, rem: number, align: 'start' | 'center' | 'end') {
+  if (!trigger) return 0
+  const gap = 12
+  const viewport = document.documentElement.clientWidth
+  const width = Math.min(rem * parseFloat(getComputedStyle(document.documentElement).fontSize), viewport - 32)
+  const wanted = align === 'start' ? trigger.left : align === 'end' ? trigger.right - width : trigger.left + (trigger.width - width) / 2
+  return Math.min(Math.max(wanted, gap), viewport - width - gap) - trigger.left
+}
 
 export function ListEditor({
   malId,
@@ -201,10 +246,12 @@ export function ListEditor({
   compact?: boolean
 }) {
   const { t } = useTranslation()
+  const button = useRef<HTMLButtonElement>(null)
+  const [trigger, setTrigger] = useState<DOMRect | null>(null)
 
   return (
-    <Popover>
-      <PopoverTrigger asChild>
+    <Popover onOpenChange={(open) => open && setTrigger(button.current?.getBoundingClientRect() ?? null)}>
+      <PopoverTrigger asChild ref={button}>
         {compact ? (
           <Button variant="secondary" size="icon-sm" className="rounded-full" aria-label={t('anime.editEntry')}>
             <RiEdit2Fill />
@@ -217,7 +264,7 @@ export function ListEditor({
         </Button>
         )}
       </PopoverTrigger>
-      <PopoverContent align={compact ? 'center' : 'start'} avoidCollisions={false} className={entry ? EDITOR_PANEL_CLASS : 'w-[var(--radix-popover-trigger-width)] min-w-56 p-1.5'}>
+      <PopoverContent align="start" alignOffset={entry ? panelOffset(trigger, 28, compact ? 'center' : 'start') : 0} avoidCollisions={false} className={entry ? EDITOR_PANEL_CLASS : 'w-[var(--radix-popover-trigger-width)] min-w-56 p-1.5'}>
         <ListEditorPanel malId={malId} entry={entry} total={total} aired={aired} />
       </PopoverContent>
     </Popover>

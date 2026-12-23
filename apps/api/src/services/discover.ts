@@ -1,8 +1,10 @@
-import type { ListStatus, RecentItem, ScheduleItem } from '@yoru/shared'
+import type { AnimeLink, ListStatus, RecentItem, ScheduleItem, Studio, StudioPage } from '@yoru/shared'
 import { and, eq, inArray } from 'drizzle-orm'
 import { db } from '../db/client'
 import { featureEnabled } from '../lib/features'
-import { cached } from '../lib/http'
+import { cached, notFound } from '../lib/http'
+import { sourceEnabled, sourceUrl } from '../lib/sources'
+import { anilist } from './anilist'
 import { anime, listEntries } from '../db/schema'
 import type { AnimeSummary } from '@yoru/shared'
 import { getAnimeRow, toSummary, upsertA365Summaries } from './anime'
@@ -144,4 +146,32 @@ export function trending(genre: number | null): Promise<AnimeSummary[]> {
     const rows = await shikimori.animes({ season: currentSeason(), order: 'popularity', ...(genre ? { genre } : {}) })
     return cards(shikiSummaries(rows))
   })
+}
+
+const STUDIO_PAGE = 30
+const POPULAR_STUDIOS = 16
+const studioKey = (name: string) => name.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '')
+
+export async function popularStudios(): Promise<Studio[]> {
+  if (!sourceEnabled('shikimori')) return []
+  const studios = await shikimori.studios().catch(() => [])
+  const byName = new Map(studios.map((s) => [studioKey(s.name), s]))
+  const names = sourceEnabled('anilist') ? await anilist.popularStudios().catch(() => []) : []
+  const found = names.map((n) => byName.get(studioKey(n))).filter((s) => s !== undefined)
+  return (found.length ? found : studios.filter((s) => s.imageUrl)).slice(0, POPULAR_STUDIOS)
+}
+
+export async function studioPage(id: number, page: number): Promise<StudioPage> {
+  const studio = (await shikimori.studios()).find((s) => s.id === id)
+  if (!studio) throw notFound('STUDIO_NOT_FOUND')
+  const [rows, ani] = await Promise.all([
+    shikimori.animes({ studio: id, order: 'popularity', page, limit: STUDIO_PAGE }),
+    page === 1 && sourceEnabled('anilist') ? anilist.studio(studio.name).catch(() => null) : null,
+  ])
+  const links: AnimeLink[] = [
+    { service: 'mal', url: `https://myanimelist.net/anime/producer/${id}` },
+    { service: 'shikimori', url: `${sourceUrl('shikimori')}/animes/studio/${id}` },
+    ...(ani && studioKey(ani.name) === studioKey(studio.name) ? [{ service: 'anilist' as const, url: ani.siteUrl }] : []),
+  ]
+  return { studio, links, items: await cards(shikiSummaries(rows)), hasNextPage: rows.length >= STUDIO_PAGE }
 }

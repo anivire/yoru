@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { type AdminSettings, type ProvidersSettings, RELEASE_SOURCES, type ReleaseSource } from '@yoru/shared'
-import { Badge, Skeleton, StatusDot, cn } from '@yoru/ui'
+import { Badge, Skeleton, StatusDot, Tooltip, cn } from '@yoru/ui'
 import { useTranslation } from 'react-i18next'
 import { api } from '../lib/api'
 import { relativeTime } from '../lib/format'
@@ -57,9 +57,11 @@ export function ReleasesSection({ settings, providers }: { settings: AdminSettin
                   </Badge>
                 </span>
                 {info?.error ? (
-                  <span className="mt-0.5 block truncate text-xs text-danger" title={info.error}>
-                    {t('admin.releases.error', { message: info.error })}
-                  </span>
+                  <Tooltip content={info.error}>
+                    <span className="mt-0.5 block truncate text-xs text-danger">
+                      {t('admin.releases.error', { message: info.error })}
+                    </span>
+                  </Tooltip>
                 ) : (
                   <span className="mt-0.5 block truncate text-xs text-subtle-foreground">
                     {[t(`admin.releases.what.${id}`), info?.checkedAt ? t('admin.releases.checked', { time: relativeTime(info.checkedAt) }) : null].filter(Boolean).join(' · ')}

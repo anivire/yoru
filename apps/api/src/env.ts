@@ -11,7 +11,7 @@ function int(name: string, fallback: number): number {
 }
 
 const dataDir = path.resolve(str('DATA_DIR', './data'))
-const releaseChannel = str('RELEASE_CHANNEL') === 'stable' ? ('stable' as const) : ('edge' as const)
+const releaseChannel = str('RELEASE_CHANNEL') === 'edge' ? ('edge' as const) : ('stable' as const)
 
 export const env = {
   production: process.env.NODE_ENV === 'production',

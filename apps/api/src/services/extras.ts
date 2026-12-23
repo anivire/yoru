@@ -1,4 +1,4 @@
-import type { AnimeCharacter, AnimeExtras, AnimeSummary, PersonPage, PersonRole, RelatedAnime, WatchOrderEntry } from '@yoru/shared'
+import type { AnimeCharacter, AnimeExtras, AnimeSummary, PersonPage, PersonRole, RelatedAnime, SeiyuuCard, WatchOrderEntry } from '@yoru/shared'
 import { inArray } from 'drizzle-orm'
 import { db, now } from '../db/client'
 import { featureEnabled } from '../lib/features'
@@ -141,4 +141,15 @@ export async function personPage(id: number, page: number): Promise<PersonPage> 
     roles,
     hasNextPage: staff.characterMedia.pageInfo.hasNextPage,
   }
+}
+
+const PEOPLE_LIMIT = 16
+
+export async function searchPeople(q: string): Promise<SeiyuuCard[]> {
+  if (q.length < 2 || !featureEnabled('related')) return []
+  const staff = await anilist.staffSearch(q).catch(() => [])
+  return staff
+    .filter((s) => s.name.full && s.primaryOccupations?.includes('Voice Actor'))
+    .slice(0, PEOPLE_LIMIT)
+    .map((s) => ({ id: s.id, name: s.name.full!, imageUrl: s.image?.large ?? null }))
 }

@@ -1244,7 +1244,7 @@ function ControlButton({ label, onClick, icon, active, badge, className }: { lab
       className={cn('relative grid size-8 cursor-pointer place-items-center rounded-full text-white/90 transition-colors hover:bg-white/10 sm:size-9 [&_svg]:size-4 sm:[&_svg]:size-[1.125rem]', active && 'text-accent', className)}
     >
       {icon}
-      {badge ? <span className="absolute -right-1 -top-0.5 rounded bg-accent px-1 text-[0.5625rem] font-semibold leading-3.5 text-accent-foreground">{badge}</span> : null}
+      {badge ? <span className="absolute -right-1 -top-0.5 rounded bg-accent px-1 text-[0.625rem] font-semibold leading-3.5 text-accent-foreground">{badge}</span> : null}
     </button>
   )
 }

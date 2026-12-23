@@ -11,6 +11,11 @@ import { NotFoundPage } from './pages/not-found'
 
 const page = <K extends string>(load: () => Promise<Record<K, ComponentType>>, name: K) => async () => ({ Component: (await load())[name] })
 
+function DiscoverRedirect() {
+  const location = useLocation()
+  return <Navigate to={`/search${location.search}`} replace />
+}
+
 function Splash() {
   return (
     <div className="grid min-h-dvh place-items-center">
@@ -101,7 +106,7 @@ export const router = createBrowserRouter([
         element: <RequireAuth />,
         children: [
           { index: true, element: <HomePage /> },
-          { path: 'discover', lazy: page(() => import('./pages/discover'), 'DiscoverPage') },
+          { path: 'discover', element: <DiscoverRedirect /> },
           { path: 'schedule', lazy: page(() => import('./pages/schedule'), 'SchedulePage') },
           { path: 'search', lazy: page(() => import('./pages/search'), 'SearchPage') },
           { path: 'lists', lazy: page(() => import('./pages/lists'), 'ListsPage') },
@@ -115,6 +120,7 @@ export const router = createBrowserRouter([
           { path: 'u/:username/recap/:year?', lazy: page(() => import('./pages/recap'), 'RecapPage') },
           { path: 'anime/:id', lazy: page(() => import('./pages/anime'), 'AnimePage') },
           { path: 'seiyuu/:id', lazy: page(() => import('./pages/person'), 'PersonPage') },
+          { path: 'studio/:id', lazy: page(() => import('./pages/studio'), 'StudioPage') },
           { path: 'settings/:tab?', lazy: page(() => import('./pages/settings'), 'SettingsPage') },
           { element: <RequireAdmin />, children: [{ path: 'admin', lazy: page(() => import('./pages/admin'), 'AdminPage') }] },
           { path: '*', element: <NotFoundPage /> },

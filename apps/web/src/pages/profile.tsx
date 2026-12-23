@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { PROFILE_FAVORITES_MAX, type PersonCard, type UserProfile } from '@yoru/shared'
+import type { PersonCard, UserProfile } from '@yoru/shared'
 import {
   Button,
   DropdownMenu,
@@ -29,30 +29,28 @@ import {
   RiLockUnlockFill,
   RiMore2Fill,
   RiPlayCircleFill,
+  RiPulseFill,
   RiText,
   RiTimeFill,
   RiUserAddFill,
-  RiUserFill,
   RiUserFollowFill,
 } from '@remixicon/react'
-import { type ReactNode, useDeferredValue, useRef } from 'react'
+import { Fragment, type ReactNode, useDeferredValue, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useParams, useSearchParams } from 'react-router'
 import { Page } from '../components/app-shell'
-import { AnimeCard, PosterGrid } from '../components/anime-cards'
 import { PosterGridSkeleton } from '../components/skeletons'
-import { TLink } from '../components/transition-link'
 import { UserAvatar, nameOf } from '../components/user-avatar'
 import { api } from '../lib/api'
 import { formatDate } from '../lib/format'
 import { errorMessage, useUser } from '../lib/queries'
 import { useDocumentTitle } from '../lib/title'
 import { ActivityFeed, FeedSkeleton } from './feed'
-import { FavoritesDialog } from '../components/favorites-editor'
 import { ListBrowser } from './shared-list'
 import { StatsSkeleton, StatsView } from './stats'
 import { UserGrid, UserGridSkeleton } from '../components/user-grid'
 import { RecapWidget } from '../components/recap-widget'
+import { ProfileEditDialog } from '../components/profile-settings'
 
 const TABS = ['overview', 'list', 'stats', 'friends'] as const
 type Tab = (typeof TABS)[number]
@@ -173,25 +171,32 @@ function TabNav({ options, value, onChange }: { options: TabOption[]; value: Tab
   return (
     <div ref={ref} role="tablist" aria-orientation="vertical" className="relative -mx-2 mt-3 flex flex-col gap-0.5">
       <span aria-hidden style={indicator} className="pointer-events-none absolute rounded-lg bg-muted duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]" />
-      {options.map((option) => (
-        <button
-          key={option.value}
-          type="button"
-          role="tab"
-          aria-selected={option.value === value}
-          disabled={option.disabled}
-          title={option.title}
-          onClick={() => onChange(option.value)}
-          className={cn(
-            'relative flex h-9 cursor-pointer items-center gap-2.5 rounded-lg px-3 text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-40 [&_svg]:size-4 [&_svg]:shrink-0',
-            option.value === value ? 'font-medium text-foreground' : 'text-muted-foreground enabled:hover:text-foreground',
-          )}
-        >
-          {option.disabled ? <RiLockFill /> : option.icon}
-          <span className="flex-1 truncate text-left">{option.label}</span>
-          {option.count !== undefined ? <span className="text-xs tabular-nums text-subtle-foreground">{option.count}</span> : null}
-        </button>
-      ))}
+      {options.map((option) => {
+        const button = (
+          <button
+            type="button"
+            role="tab"
+            aria-selected={option.value === value}
+            disabled={option.disabled}
+            onClick={() => onChange(option.value)}
+            className={cn(
+              'relative flex h-9 cursor-pointer items-center gap-2.5 rounded-lg px-3 text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-40 [&_svg]:size-4 [&_svg]:shrink-0',
+              option.value === value ? 'font-medium text-foreground' : 'text-muted-foreground enabled:hover:text-foreground',
+            )}
+          >
+            {option.disabled ? <RiLockFill /> : option.icon}
+            <span className="flex-1 truncate text-left">{option.label}</span>
+            {option.count !== undefined ? <span className="text-xs tabular-nums text-subtle-foreground">{option.count}</span> : null}
+          </button>
+        )
+        return option.title ? (
+          <Tooltip key={option.value} content={option.title} side="right">
+            <span className="flex flex-col">{button}</span>
+          </Tooltip>
+        ) : (
+          <Fragment key={option.value}>{button}</Fragment>
+        )
+      })}
     </div>
   )
 }
@@ -217,7 +222,7 @@ function ProfileCard({ profile, nav }: { profile: UserProfile; nav?: ReactNode }
     profile.canSeeFriends ? { label: t('profile.tabs.friends'), value: profile.friends, icon: <RiGroupFill className="text-info" /> } : null,
   ].filter((stat) => stat !== null)
   return (
-    <aside className="shrink-0 overflow-hidden rounded-2xl bg-surface lg:sticky lg:top-[calc(var(--page-top,2.5rem)*2)] lg:w-64 lg:self-start">
+    <aside className="shrink-0 overflow-hidden rounded-2xl bg-surface lg:sticky lg:top-[calc(var(--page-top,2.5rem)*2)] lg:w-72 lg:self-start">
       <div className="relative h-24 overflow-hidden bg-linear-to-br from-accent/45 via-accent/15 to-transparent">
         {profile.banner ? <img src={profile.banner} alt="" className="absolute inset-0 size-full scale-110 object-cover object-[50%_30%] blur-[2px]" /> : null}
       </div>
@@ -229,12 +234,12 @@ function ProfileCard({ profile, nav }: { profile: UserProfile; nav?: ReactNode }
         {profile.bio ? <p className="mt-3 whitespace-pre-line text-sm">{profile.bio}</p> : null}
         <div className="-mx-2 mt-4 flex gap-2">
           {self ? (
-            <Button asChild variant="secondary" className="flex-1">
-              <TLink to="/settings/profile">
+            <ProfileEditDialog>
+              <Button variant="secondary" className="flex-1">
                 <RiEdit2Fill />
                 {t('profile.edit')}
-              </TLink>
-            </Button>
+              </Button>
+            </ProfileEditDialog>
           ) : (
             <>
               <div className="flex min-w-0 flex-1 *:flex-1 [&_button]:flex-1">
@@ -336,31 +341,10 @@ function ProfileStats({ username }: { username: string }) {
 function Overview({ profile }: { profile: UserProfile }) {
   const { t } = useTranslation()
   const self = profile.relation === 'self'
-  if (!self && !profile.favorites.length && !profile.canSeeActivity && !profile.canSeeStats) return <EmptyState mood="sleepy" title={t('profile.noOverview')} />
+  if (!self && !profile.canSeeActivity && !profile.canSeeStats) return <EmptyState mood="sleepy" title={t('profile.noOverview')} />
   return (
     <div className="grow-empty flex flex-col gap-6">
-      {profile.canSeeStats ? <RecapWidget username={profile.user.username} /> : null}
-      {profile.favorites.length || self ? (
-        <section>
-          <div className="mb-3 flex items-center justify-between gap-3">
-            <h2 className="text-sm font-semibold">{t('profile.favorites')}</h2>
-            {self ? (
-              <div className="-my-1.5">
-                <FavoritesDialog />
-              </div>
-            ) : null}
-          </div>
-          {profile.favorites.length ? (
-            <PosterGrid>
-              {profile.favorites.map((anime) => (
-                <AnimeCard key={anime.malId} anime={anime} />
-              ))}
-            </PosterGrid>
-          ) : (
-            <p className="text-sm text-muted-foreground">{t('profile.noFavorites', { count: PROFILE_FAVORITES_MAX })}</p>
-          )}
-        </section>
-      ) : null}
+      {profile.canSeeStats ? <RecapWidget username={profile.user.username} self={self} name={nameOf(profile.user)} /> : null}
       {profile.canSeeActivity ? (
         <section className="grow-empty">
           <ActivityFeed
@@ -408,7 +392,7 @@ function TabSkeleton({ tab }: { tab: Tab }) {
 
 function ProfileCardSkeleton() {
   return (
-    <div className="shrink-0 overflow-hidden rounded-2xl bg-surface lg:w-64 lg:self-start">
+    <div className="shrink-0 overflow-hidden rounded-2xl bg-surface lg:w-72 lg:self-start">
       <Skeleton className="h-24 rounded-none" />
       <div className="flex flex-col gap-2 px-5 pb-5">
         <Skeleton className="-mt-10 size-20 shrink-0 rounded-full ring-4 ring-surface" />
@@ -453,7 +437,7 @@ export function ProfilePage() {
   const showTabs = Boolean(data && !data.blocked && !everythingHidden && !data.restricted)
   const tabs: TabOption[] = data
     ? [
-        { value: 'overview', label: t('profile.tabs.overview'), icon: <RiUserFill /> },
+        { value: 'overview', label: t('profile.tabs.overview'), icon: <RiPulseFill /> },
         { value: 'list', label: t('profile.tabs.list'), icon: <RiBookShelfFill />, disabled: !data.canSeeList, title: data.canSeeList ? undefined : t('profile.hidden') },
         { value: 'stats', label: t('profile.tabs.stats'), icon: <RiBarChart2Fill />, disabled: !data.canSeeStats, title: data.canSeeStats ? undefined : t('profile.hidden') },
         { value: 'friends', label: t('profile.tabs.friends'), icon: <RiGroupFill />, count: data.canSeeFriends ? data.friends : undefined, disabled: !data.canSeeFriends, title: data.canSeeFriends ? undefined : t('profile.hidden') },

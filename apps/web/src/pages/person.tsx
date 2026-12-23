@@ -1,12 +1,12 @@
 import { useInfiniteQuery } from '@tanstack/react-query'
 import type { ListMark, PersonPage as Person, PersonRole } from '@yoru/shared'
-import { Button, EmptyState, Image, Lightbox, Skeleton, cn } from '@yoru/ui'
+import { EmptyState, Image, Lightbox, Skeleton, cn } from '@yoru/ui'
 import { RiGlobalLine } from '@remixicon/react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLocation, useParams } from 'react-router'
-import { AnimeCard, GLASS_CHIP } from '../components/anime-cards'
-import { Page } from '../components/app-shell'
+import { AnimeCard } from '../components/anime-cards'
+import { Page, Section, ShowMoreButton } from '../components/app-shell'
 import { type Crumb, Breadcrumbs } from '../components/breadcrumbs'
 import MarkdownRender from '../components/markdown-render'
 import { LinkChip, LinkChips, LinkLogo, ServiceLogo } from '../components/service-links'
@@ -75,9 +75,6 @@ function PersonHeader({ person, crumbs }: { person: Person; crumbs: Crumb[] }) {
           <div className="w-full">
             <h1 className="line-clamp-3 text-2xl font-semibold tracking-tight sm:line-clamp-2 sm:text-4xl">{person.name}</h1>
             {person.nativeName ? <div className="mt-1 text-base font-medium text-muted-foreground sm:truncate sm:text-lg sm:font-normal">{person.nativeName}</div> : null}
-          </div>
-          <div className="flex flex-wrap justify-center gap-1.5 sm:justify-start">
-            <span className={cn('inline-flex h-6 items-center rounded-full px-2.5 text-xs font-medium', GLASS_CHIP)}>{t('anime.seiyu')}</span>
           </div>
           <PersonLinks person={person} />
           {facts.length ? (
@@ -227,23 +224,20 @@ export function PersonPage() {
       </div>
       <PersonHeader person={first} crumbs={[{ label: t('nav.home'), to: '/' }, ...(from ? [from] : []), { label: t('anime.seiyu') }, { label: first.name }]} />
       <Page>
-        <h2 className="mb-2 text-xl font-semibold tracking-tight">{t('person.roles')}</h2>
-        {roles.length ? (
-          <div className="mt-2 flex flex-wrap gap-4">
-            {roles.map((r) => (
-              <RoleRow key={r.anime.malId} role={r} mark={statuses?.[r.anime.malId]} />
-            ))}
-          </div>
-        ) : (
-          <p className="text-sm text-muted-foreground">{t('person.noRoles')}</p>
-        )}
-        {person.hasNextPage ? (
-          <div className="flex justify-center pt-8">
-            <Button variant="secondary" loading={person.isFetchingNextPage} onClick={() => person.fetchNextPage()}>
-              {t('search.more')}
-            </Button>
-          </div>
-        ) : null}
+        <Section title={t('person.roles')} className="grow-empty">
+          {roles.length ? (
+            <div className="flex flex-wrap gap-4">
+              {roles.map((r) => (
+                <RoleRow key={r.anime.malId} role={r} mark={statuses?.[r.anime.malId]} />
+              ))}
+            </div>
+          ) : (
+            <EmptyState mood="sleepy" title={t('person.noRoles')} />
+          )}
+          {person.hasNextPage ? (
+            <ShowMoreButton loading={person.isFetchingNextPage} onClick={() => person.fetchNextPage()} />
+          ) : null}
+        </Section>
       </Page>
     </div>
   )

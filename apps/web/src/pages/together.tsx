@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
 import { Page, PageHeader, Section } from '../components/app-shell'
 import { TLink } from '../components/transition-link'
+import { UserAvatar, nameOf } from '../components/user-avatar'
 import { BetaBadge, copyRoomLink } from '../components/watch-together'
 import { useAnimeTitle } from '../lib/anime-title'
 import { api } from '../lib/api'
@@ -120,8 +121,10 @@ export function TogetherPage() {
                 </span>
                 <span className="flex -space-x-1.5">
                   {r.members.slice(0, 3).map((m) => (
-                    <Tooltip key={m.id} content={m.username}>
-                      <span className="grid size-7 place-items-center rounded-full bg-accent text-[0.6875rem] font-semibold uppercase text-accent-foreground ring-2 ring-accent-soft">{m.username.slice(0, 1)}</span>
+                    <Tooltip key={m.id} content={nameOf(m)}>
+                      <span className="block rounded-full ring-2 ring-accent-soft">
+                        <UserAvatar user={m} className="size-7 text-[0.6875rem]" />
+                      </span>
                     </Tooltip>
                   ))}
                 </span>

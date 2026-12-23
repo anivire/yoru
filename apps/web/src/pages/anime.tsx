@@ -1,13 +1,13 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import type { AnimeDetails, ListEntry } from '@yoru/shared'
-import { Badge, EmptyState, Image, Lightbox, cn } from '@yoru/ui'
-import { RiCalendarScheduleFill, RiPlayFill } from '@remixicon/react'
+import { Badge, EmptyState, Image, Lightbox, Skeleton, cn } from '@yoru/ui'
+import { RiBroadcastFill, RiCalendarScheduleFill, RiPlayFill } from '@remixicon/react'
 import { EpisodeCount, GLASS_CHIP, Score } from '../components/anime-cards'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { StatusBadge } from '../lib/list-status'
 import { Navigate, useLocation, useParams } from 'react-router'
-import { Page } from '../components/app-shell'
+import { Page, Section } from '../components/app-shell'
 import { ListEditor } from '../components/list-editor'
 import { airedLimit } from '../components/quick-edit'
 import { LinkChip, LinkChips, LinkLogo, ServiceLinks } from '../components/service-links'
@@ -20,10 +20,11 @@ import { useAppearance } from '../lib/appearance'
 import { formatDate, formatDateTime, relativeTime, seasonLabel, typeLabel } from '../lib/format'
 import { cachedEpisodeCount, keys } from '../lib/queries'
 import { useDocumentTitle } from '../lib/title'
-import { animePath, useAnimeTitle } from '../lib/anime-title'
+import { animePath, studioPath, useAnimeTitle } from '../lib/anime-title'
 import { TLink } from '../components/transition-link'
 import { Breadcrumbs } from '../components/breadcrumbs'
 import { AnimeExtrasSections, ScreenshotsSection, WatchOrderSection } from '../components/anime-extras'
+import { StudioLogo, useStudios } from '../components/studio-logo'
 
 const MORE_SPACE = 24
 
@@ -119,6 +120,26 @@ function MobileEntryRow({ anime, entry }: { anime: AnimeDetails; entry: ListEntr
   )
 }
 
+function StudioLinks({ anime, names, from }: { anime: AnimeDetails; names: string[]; from: string }) {
+  const studios = useStudios()
+  return names.map((name, i) => {
+    const studio = studios.find(name)
+    return (
+      <span key={name}>
+        {i ? ', ' : null}
+        {studio ? (
+          <TLink to={studioPath(studio.id, studio.name)} state={{ from: { label: from, to: animePath(anime.malId, anime.title) } }} className="-my-1 inline-flex items-center gap-1.5 align-middle transition-colors hover:text-accent">
+            <StudioLogo studio={studio} className="size-5 rounded text-base" />
+            {name}
+          </TLink>
+        ) : (
+          name
+        )}
+      </span>
+    )
+  })
+}
+
 function Header({ anime, entry }: { anime: AnimeDetails; entry: ListEntry | null }) {
   const { t } = useTranslation()
   const { expandSynopsis } = useAppearance()
@@ -128,9 +149,20 @@ function Header({ anime, entry }: { anime: AnimeDetails; entry: ListEntry | null
   const title = useAnimeTitle()
   const mainTitle = title(anime)
   const secondaryTitle = [anime.title, anime.titleEnglish].find((v) => v && v !== mainTitle) ?? null
+  const shikiStudios = useQuery({ queryKey: ['anime-studios', anime.malId], queryFn: () => api.animeStudios(anime.malId), staleTime: 60 * 60_000, enabled: !anime.studios.length })
+  const studioNames = anime.studios.length ? anime.studios : (shikiStudios.data ?? []).map((s) => s.name)
   const meta = [typeLabel(anime.type), anime.episodes ? `${anime.episodes} ${t('common.episodes')}` : null, anime.duration, seasonLabel(anime)].filter(Boolean)
   const facts = [
-    anime.studios.length ? { label: t('anime.studios'), value: anime.studios.join(', ') } : null,
+    studioNames.length
+      ? { label: t('anime.studios'), value: <StudioLinks anime={anime} names={studioNames} from={mainTitle} /> }
+      : shikiStudios.isPending && shikiStudios.fetchStatus !== 'idle'
+        ? { label: t('anime.studios'), value: (
+              <span className="-my-1 inline-flex items-center gap-1.5 align-middle">
+                <Skeleton className="size-5 rounded" />
+                <Skeleton className="h-3.5 w-16 rounded" />
+              </span>
+            ) }
+        : null,
     anime.airedFrom ? { label: t('anime.aired'), value: `${formatDate(anime.airedFrom)}${anime.airedTo ? ` — ${formatDate(anime.airedTo)}` : ''}` } : null,
     anime.rating ? { label: t('anime.rating'), value: anime.rating } : null,
   ].filter((f) => f !== null)
@@ -173,7 +205,7 @@ function Header({ anime, entry }: { anime: AnimeDetails; entry: ListEntry | null
             <MobileEntryRow anime={anime} entry={entry} />
             <div className="flex flex-wrap items-center justify-center gap-2 text-sm sm:justify-start">
               {anime.score ? <Score value={anime.score} surface="glass" digits={2} /> : null}
-              {anime.status ? <Badge variant={anime.airing ? 'success' : 'neutral'} className={anime.airing ? undefined : GLASS_CHIP}>{t(`airing.${anime.status}`, { defaultValue: anime.status })}</Badge> : null}
+              {anime.status ? <Badge variant="neutral" className={GLASS_CHIP}>{anime.airing ? <RiBroadcastFill className="text-success" /> : null}{t(`airing.${anime.status}`, { defaultValue: anime.status })}</Badge> : null}
               {meta.map((m) => (
                 <span key={m} className="text-muted-foreground">
                   {m}
@@ -255,10 +287,9 @@ export function AnimePage() {
         <WatchOrderSection malId={data.anime.malId} className="mb-12 mt-0" />
         <ScreenshotsSection malId={data.anime.malId} />
         {data.anime.status === 'upcoming' ? null : (
-          <>
-            <h2 className="mb-4 text-xl font-semibold tracking-tight">{t('anime.streaming')}</h2>
+          <Section title={t('anime.streaming')} className="mt-0">
             <WatchSection anime={data.anime} entry={data.entry} />
-          </>
+          </Section>
         )}
         <FriendsOnAnime malId={data.anime.malId} total={data.anime.episodes} />
         <NotesSection malId={data.anime.malId} />

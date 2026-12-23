@@ -1,18 +1,19 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
-import type { FeedItem, FeedPage as FeedPageData, ListStatus } from '@yoru/shared'
-import { Badge, Button, EmptyState, Segmented, Skeleton, StarIcon, cn } from '@yoru/ui'
+import type { FeedItem, FeedPage as FeedPageData, ListStatus, UserCard } from '@yoru/shared'
+import { Badge, Button, EmptyState, Segmented, Skeleton, StarIcon, Tooltip, cn } from '@yoru/ui'
 import { RiAddCircleFill, RiArrowDownSLine, RiCloseLine, RiHistoryFill, RiNotification3Fill, RiPlayCircleFill, RiStickyNoteFill } from '@remixicon/react'
 import { type ReactNode, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router'
 import { AnimeCard, EpisodeBar, Poster } from '../components/anime-cards'
-import { Page, PageHeader } from '../components/app-shell'
+import { Page, PageHeader, ShowMoreButton } from '../components/app-shell'
 import { NoteBody } from '../components/notes'
 import { TLink } from '../components/transition-link'
 import { CommentThread, ReactionBar } from '../components/social'
 import { UserAvatar, nameOf } from '../components/user-avatar'
 import { useAnimeTitle, animePath } from '../lib/anime-title'
 import { api } from '../lib/api'
+import { useUser } from '../lib/queries'
 import { FEED_SCOPES, useAppearance } from '../lib/appearance'
 import { StatusBadge, StatusIcon } from '../lib/list-status'
 import { useDocumentTitle } from '../lib/title'
@@ -124,8 +125,9 @@ function useGroupHeading() {
   }
 }
 
-function FeedCard({ change, time }: { change: Change; time?: string }) {
+function FeedCard({ change, time, owner }: { change: Change; time?: string; owner: UserCard }) {
   const { t } = useTranslation()
+  const me = useUser()
   const { episodes, to, score } = change
   const total = change.anime.episodes
   const detail = episodes ? (
@@ -145,6 +147,7 @@ function FeedCard({ change, time }: { change: Change; time?: string }) {
       <AnimeCard
         anime={change.anime}
         userScore={score}
+        scoreTitle={owner.id === me.id ? undefined : t('anime.userScore', { name: nameOf(owner) })}
         coloredScore={Boolean(score)}
         subtitle={detail}
         ribbon={ribbon}
@@ -218,13 +221,13 @@ function GroupEntry({ group, showUser, focus }: { group: Group; showUser: boolea
         <>
           <div className="grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] sm:grid-cols-[repeat(auto-fill,minmax(10rem,1fr))] gap-x-3 gap-y-4">
             {shown.map((change) => (
-              <FeedCard key={change.id} change={change} time={changes.length > 1 ? format.format(new Date(change.at)) : undefined} />
+              <FeedCard key={change.id} change={change} owner={first.user} time={changes.length > 1 ? format.format(new Date(change.at)) : undefined} />
             ))}
           </div>
           {changes.length > COLLAPSED ? (
-            <Button size="sm" variant="secondary" className="mt-3" onClick={() => setOpen(!open)}>
+            <ShowMoreButton expanded={open} onClick={() => setOpen(!open)}>
               {open ? t('feed.collapse') : t('feed.showAll', { count: changes.length })}
-            </Button>
+            </ShowMoreButton>
           ) : null}
         </>
       )}
@@ -252,9 +255,11 @@ function DayHeader({ day, open, onToggle }: { day: Day; open: boolean; onToggle:
         aria-expanded={open}
         className="group flex min-w-0 flex-1 cursor-pointer items-baseline gap-2 border-b border-border pb-2 text-left"
       >
-        <span className="grid size-6 shrink-0 self-center place-items-center rounded-md text-muted-foreground transition-colors group-hover:bg-field group-hover:text-foreground" title={t(open ? 'feed.collapseDay' : 'feed.expandDay')}>
-          <RiArrowDownSLine className={cn('size-4 transition-transform', !open && '-rotate-90')} />
-        </span>
+        <Tooltip content={t(open ? 'feed.collapseDay' : 'feed.expandDay')}>
+          <span className="grid size-6 shrink-0 self-center place-items-center rounded-md text-muted-foreground transition-colors group-hover:bg-field group-hover:text-foreground">
+            <RiArrowDownSLine className={cn('size-4 transition-transform', !open && '-rotate-90')} />
+          </span>
+        </Tooltip>
         <span className="text-lg font-semibold tracking-tight">{relative ?? date}</span>
         <span className="truncate text-[0.8125rem] text-muted-foreground">{relative ? `${date}, ${weekday}` : weekday}</span>
         <span className="ml-auto shrink-0 text-xs text-subtle-foreground">{t('feed.eventsCount', { count: day.count })}</span>
@@ -374,11 +379,7 @@ export function ActivityFeed({ queryKey, fetchPage, showUser = false, empty }: {
         <DaySection key={day.key} day={day} showUser={showUser} />
       ))}
       {feed.hasNextPage ? (
-        <div className="relative flex justify-center pt-8">
-          <Button variant="secondary" loading={feed.isFetchingNextPage} onClick={() => feed.fetchNextPage()}>
-            {t('search.more')}
-          </Button>
-        </div>
+        <ShowMoreButton loading={feed.isFetchingNextPage} onClick={() => feed.fetchNextPage()} />
       ) : null}
     </div>
   )

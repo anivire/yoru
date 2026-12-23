@@ -1,6 +1,7 @@
 import { type CueName, type PlayOptions, type SoundSet, type Spec, type ThemeName, play as foleyPlay, getAnalyser, getSet, set, unlock as foleyUnlock } from '@foleyjs/core'
 import { onStep, onStepEnd, onToast } from '@yoru/ui'
 import { useSyncExternalStore } from 'react'
+import { readStorage, writeStorage } from './storage'
 
 export const SOUND_THEMES = ['soft', 'default', 'mechanical', 'glass'] as const satisfies readonly ThemeName[]
 export const SOUND_VOLUMES = ['10', '20', '30', '40', '50', '60', '70', '80', '90', '100'] as const
@@ -33,7 +34,7 @@ const DEFAULTS: SoundSettings = { enabled: false, volume: '40', theme: 'mechanic
 
 function load(): SoundSettings {
   try {
-    const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}') as Partial<SoundSettings>
+    const raw = JSON.parse(readStorage(STORAGE_KEY) ?? '{}') as Partial<SoundSettings>
     return {
       enabled: raw.enabled === true,
       volume: SOUND_VOLUMES.includes(raw.volume as SoundVolume) ? (raw.volume as SoundVolume) : DEFAULTS.volume,
@@ -153,9 +154,7 @@ function apply() {
 
 export function updateSounds(patch: Partial<SoundSettings>) {
   state = { ...state, ...patch }
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state))
-  } catch {}
+  writeStorage(STORAGE_KEY, JSON.stringify(state))
   apply()
   for (const listener of listeners) listener()
 }

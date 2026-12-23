@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { AnimeSummary, UserCard } from '@yoru/shared'
-import { Button, Card, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, EmptyState, Segmented, Skeleton, toast } from '@yoru/ui'
+import { Button, Card, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, EmptyState, Segmented, Skeleton, Tooltip, toast } from '@yoru/ui'
 import { RiChat3Fill, RiDeleteBin6Line, RiIdCardFill, RiMore2Fill, RiStickyNoteFill } from '@remixicon/react'
 import { type ReactNode, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -50,9 +50,11 @@ function useRefresh(view: View) {
 
 function DeleteButton({ onClick, pending, label }: { onClick: () => void; pending: boolean; label: string }) {
   return (
-    <Button size="icon-sm" variant="ghost" className="hover:text-danger" aria-label={label} title={label} loading={pending} onClick={onClick}>
-      <RiDeleteBin6Line />
-    </Button>
+    <Tooltip content={label}>
+      <Button size="icon-sm" variant="ghost" className="hover:text-danger" aria-label={label} loading={pending} onClick={onClick}>
+        <RiDeleteBin6Line />
+      </Button>
+    </Tooltip>
   )
 }
 

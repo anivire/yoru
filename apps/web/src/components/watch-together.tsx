@@ -3,6 +3,7 @@ import { RiLinkM, RiLogoutBoxRLine } from '@remixicon/react'
 import { type RefObject, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { type Room, roomUrl } from '../lib/rooms'
+import { UserAvatar, nameOf } from './user-avatar'
 
 const ACTION_MS = 6000
 
@@ -35,15 +36,15 @@ export function RoomPanel({ room, roomId, onLeave }: { room: Room; roomId: strin
       <div className="flex min-w-0 flex-1 items-center gap-3">
         <span className={cn('size-2.5 shrink-0 rounded-full', room.status === 'open' ? 'bg-success' : 'animate-pulse bg-warning')} />
         <span className="min-w-0 truncate text-sm text-foreground/80">
-          {status ?? (action ? t(`room.action.${action.kind}`, { name: action.by.username }) : t('room.members', { count: room.members.length }))}
+          {status ?? (action ? t(`room.action.${action.kind}`, { name: nameOf(action.by) }) : t('room.members', { count: room.members.length }))}
         </span>
       </div>
       {room.status === 'open' ? (
         <div className="flex items-center -space-x-1.5">
           {room.members.slice(0, 8).map((m) => (
-            <Tooltip key={m.id} content={m.username}>
-              <span className="grid size-8 place-items-center rounded-full bg-accent text-xs font-semibold uppercase text-accent-foreground ring-2 ring-accent-soft">
-                {m.username.slice(0, 1)}
+            <Tooltip key={m.id} content={nameOf(m)}>
+              <span className="block rounded-full ring-2 ring-accent-soft">
+                <UserAvatar user={m} className="size-8 text-xs" />
               </span>
             </Tooltip>
           ))}
