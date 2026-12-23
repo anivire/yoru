@@ -74,24 +74,33 @@ interface Column {
 }
 
 function ColumnChart({ columns, labelEvery = 1, height = 'h-36 sm:h-44' }: { columns: Column[]; labelEvery?: number; height?: string }) {
+  const n = useNumber()
   const max = Math.max(1, ...columns.map((c) => c.value))
+  const peak = columns.findIndex((c) => c.value === max)
+  const roomy = columns.length <= 24
+  const numbers = columns.length <= 14
   return (
     <div className="mt-auto flex flex-col gap-2">
-      <div className={cn('flex items-end gap-[2px] border-b border-border', height)}>
-        {columns.map((c) => (
-          <Tooltip key={c.key} content={c.tip}>
-            <div className="group flex h-full min-w-0 flex-1 cursor-default items-end" aria-label={`${c.label}: ${c.value}`}>
-              <div
-                className={cn('w-full rounded-t-[4px] transition-opacity', c.value ? 'bg-accent group-hover:opacity-80' : '')}
-                style={{ height: c.value ? `max(3px, ${(c.value / max) * 100}%)` : 0 }}
-              />
-            </div>
-          </Tooltip>
-        ))}
+      <div className={cn('flex', numbers && 'pt-6', roomy ? 'gap-1.5 sm:gap-2' : 'gap-[3px]', height)}>
+        {columns.map((c, i) => {
+          const h = c.value ? `max(4px, ${(c.value / max) * 100}%)` : '2px'
+          return (
+            <Tooltip key={c.key} content={c.tip}>
+              <div className="relative flex h-full min-w-0 flex-1 cursor-default items-end justify-center" aria-label={`${c.label}: ${c.value}`}>
+                <div className={cn('w-full transition-opacity hover:opacity-80', roomy ? 'rounded-lg' : 'rounded-[4px]', i === peak && c.value ? 'bg-gradient-to-t from-accent/60 to-accent' : 'bg-foreground/[0.1]')} style={{ height: h }} />
+                {numbers && c.value ? (
+                  <span className={cn('absolute text-[0.6875rem] tabular-nums whitespace-nowrap', i === peak ? 'rounded-full bg-accent px-2 py-0.5 font-bold text-accent-foreground' : 'text-muted-foreground')} style={{ bottom: `calc(${h} + 0.375rem)` }}>
+                    {n(c.value)}
+                  </span>
+                ) : null}
+              </div>
+            </Tooltip>
+          )
+        })}
       </div>
-      <div className="flex gap-[2px] text-[0.6875rem] text-subtle-foreground tabular-nums">
+      <div className={cn('flex text-[0.6875rem] text-subtle-foreground tabular-nums', roomy ? 'gap-1.5 sm:gap-2' : 'gap-[3px]')}>
         {columns.map((c, i) => (
-          <span key={c.key} className={cn('min-w-0 flex-1 whitespace-nowrap text-center', labelEvery === 1 && columns.length > 10 && i % 2 === 1 && 'max-sm:invisible')}>
+          <span key={c.key} className={cn('min-w-0 flex-1 whitespace-nowrap text-center', i === peak && max > 0 && 'font-bold text-accent', labelEvery === 1 && columns.length > 10 && i % 2 === 1 && 'max-sm:invisible')}>
             {i % labelEvery === 0 ? c.label : ''}
           </span>
         ))}
