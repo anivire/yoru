@@ -1,4 +1,4 @@
-import { cacheGet } from '../lib/http'
+import { cachePeek } from '../lib/http'
 import { featureEnabled } from '../lib/features'
 
 interface CalendarEntry {
@@ -14,7 +14,7 @@ function calendarAired(): Map<number, number> {
   if (memo && Date.now() - memo.at < TTL) return memo.map
   const map = new Map<number, number>()
   if (featureEnabled('discover')) {
-    for (const e of cacheGet<CalendarEntry[]>('shiki:calendar') ?? []) {
+    for (const e of cachePeek<CalendarEntry[]>('shiki:calendar') ?? []) {
       const aired = Math.max(e.anime.episodes_aired ?? 0, e.next_episode - 1)
       if (aired > 0) map.set(e.anime.id, aired)
     }

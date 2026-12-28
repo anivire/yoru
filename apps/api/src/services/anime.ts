@@ -15,7 +15,15 @@ type AnimeInsert = typeof anime.$inferInsert
 const HOUR = 3_600_000
 const SEASONS: Record<string, string> = { зима: 'winter', весна: 'spring', лето: 'summer', осень: 'fall' }
 
+export function currentStatus(row: AnimeRow): string | null {
+  if (row.status !== 'upcoming') return row.status
+  const aired = airedEpisode(row.malId, row.latestEpisode) ?? 0
+  if (aired <= 0) return 'upcoming'
+  return row.episodes && aired >= row.episodes ? 'finished' : 'airing'
+}
+
 export function toSummary(row: AnimeRow): AnimeSummary {
+  const status = currentStatus(row)
   return {
     malId: row.malId,
     title: row.title,
@@ -25,8 +33,8 @@ export function toSummary(row: AnimeRow): AnimeSummary {
     imageUrl: row.imageUrl,
     type: row.type,
     episodes: row.episodes,
-    status: row.status,
-    airing: row.airing,
+    status,
+    airing: status === row.status ? row.airing : status === 'airing',
     year: row.year,
     season: row.season,
     score: row.score,
@@ -35,8 +43,9 @@ export function toSummary(row: AnimeRow): AnimeSummary {
 }
 
 export function nextAiringAt(row: AnimeRow): Date | null {
-  if (row.status !== 'airing' && row.status !== 'upcoming') return null
-  return nextBroadcast(row.broadcastDay, row.broadcastTime, row.broadcastTimezone, row.status === 'upcoming' ? row.airedFrom : null)
+  const status = currentStatus(row)
+  if (status !== 'airing' && status !== 'upcoming') return null
+  return nextBroadcast(row.broadcastDay, row.broadcastTime, row.broadcastTimezone, status === 'upcoming' ? row.airedFrom : null)
 }
 
 export function toDetails(row: AnimeRow): AnimeDetails {
@@ -147,8 +156,9 @@ export function storedSummaries(items: AnimeInsert[], from: string): AnimeSummar
 }
 
 export function airedEpisodes(row: AnimeRow): number | null {
-  if (row.status === 'finished') return row.episodes
-  if (row.status === 'upcoming') return 0
+  const status = currentStatus(row)
+  if (status === 'finished') return row.episodes
+  if (status === 'upcoming') return 0
   return airedEpisode(row.malId, row.latestEpisode)
 }
 
