@@ -34,7 +34,7 @@ Lists, a player with subtitles or dubs, a release calendar, friends and a shared
 
 **Discover**
 - Home page with continue watching, upcoming episodes and a watch activity grid.
-- Discover page with seasonal highlights, trending, top rated, upcoming and fresh translations.
+- Discover page with seasonal highlights, trending, top rated and upcoming titles.
 - Schedule as a month calendar of aired and upcoming episodes.
 - Anime pages with the franchise watch order (the main story with side stories, recaps and specials under it), characters and voice actors you can filter and search, similar anime, screenshots and the trailer.
 - Voice actor pages with every role and the characters they played.

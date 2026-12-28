@@ -1,21 +1,14 @@
-import type { AnimeLink, ListStatus, RecentItem, ScheduleItem, Studio, StudioPage } from '@yoru/shared'
+import type { AnimeLink, ListStatus, ScheduleItem, Studio, StudioPage } from '@yoru/shared'
 import { and, eq, inArray } from 'drizzle-orm'
 import { db } from '../db/client'
 import { featureEnabled } from '../lib/features'
-import { cached, notFound } from '../lib/http'
+import { notFound } from '../lib/http'
 import { sourceEnabled, sourceUrl } from '../lib/sources'
 import { anilist } from './anilist'
 import { anime, listEntries } from '../db/schema'
 import type { AnimeSummary } from '@yoru/shared'
-import { getAnimeRow, toSummary, upsertA365Summaries } from './anime'
 import { cards } from './cards'
-import { TYPE_TO_KIND, anime365 } from './anime365'
 import { currentSeason, shikiSummaries, shikimori } from './shikimori'
-
-function a365Date(value: string | undefined): string {
-  if (!value) return new Date().toISOString()
-  return new Date(`${value.replace(' ', 'T')}+03:00`).toISOString()
-}
 
 const DAY = 86_400_000
 const WEEK = 7 * DAY
@@ -75,36 +68,7 @@ export async function schedule(userId: number, fromIso?: string, toIso?: string)
   return items.sort((x, y) => x.airingAt.localeCompare(y.airingAt))
 }
 
-export function recentReleases(): Promise<RecentItem[]> {
-  return cached('discover:recent', 5 * 60_000, loadRecent)
-}
-
-async function loadRecent(): Promise<RecentItem[]> {
-  const rows = (
-    await Promise.all(['subRu', 'voiceRu'].map((type) => anime365.recent(type, 0, 50).catch(() => [])))
-  ).flat()
-  rows.sort((a, b) => (b.activeDateTime ?? '').localeCompare(a.activeDateTime ?? ''))
-  const seen = new Set<number>()
-  const result: RecentItem[] = []
-  for (const row of rows) {
-    const series = row.series
-    const malId = series?.myAnimeListId
-    if (!series || !malId || series.isHentai || seen.has(malId)) continue
-    const episode = Number(row.episode?.episodeInt)
-    if (!Number.isInteger(episode) || episode <= 0) continue
-    seen.add(malId)
-    upsertA365Summaries([series])
-    const anime = getAnimeRow(malId)
-    if (!anime) continue
-    result.push({ anime: toSummary(anime), episode, at: a365Date(row.activeDateTime), kind: TYPE_TO_KIND[row.type] ?? 'sub', author: row.authorsSummary?.trim() || null })
-    if (result.length >= 24) break
-  }
-  const refined = await cards(result.map((r) => r.anime))
-  return result.map((r, i) => ({ ...r, anime: refined[i]! }))
-}
-
 const COLLECTIONS = {
-  hero: { season: 'current', order: 'popularity', limit: 10 },
   top: { order: 'ranked', limit: 24 },
   anons: { status: 'anons', order: 'popularity', limit: 24 },
 } as const
@@ -134,9 +98,7 @@ export function clearDiscoverCache() {
 export function collection(name: Collection): Promise<AnimeSummary[]> {
   if (!featureEnabled('discover')) return Promise.resolve([])
   return memoized(`collection:${name}`, async () => {
-    const { season, ...params } = { season: undefined, ...COLLECTIONS[name] }
-    const rows = await shikimori.animes({ ...params, ...(season ? { season: currentSeason() } : {}) })
-    return cards(shikiSummaries(rows))
+    return cards(shikiSummaries(await shikimori.animes(COLLECTIONS[name])))
   })
 }
 

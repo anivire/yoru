@@ -2,7 +2,7 @@ import { Hono } from 'hono'
 import { type AppEnv, requireAuth } from '../lib/auth'
 import { featureEnabled } from '../lib/features'
 import { notFound } from '../lib/http'
-import { collection, isCollection, memoized, recentReleases, schedule, trending } from '../services/discover'
+import { collection, isCollection, memoized, schedule, trending } from '../services/discover'
 import { shikimori } from '../services/shikimori'
 
 export const discoverRoutes = new Hono<AppEnv>()
@@ -11,7 +11,6 @@ export const discoverRoutes = new Hono<AppEnv>()
     await next()
     if (c.res.ok) c.header('Cache-Control', 'private, max-age=300')
   })
-  .get('/recent', async (c) => c.json(await recentReleases().catch(() => [])))
   .get('/trending', async (c) => {
     const genre = Number(c.req.query('genre')) || null
     return c.json(await trending(genre).catch(() => []))

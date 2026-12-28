@@ -433,14 +433,6 @@ export interface ScheduleItem {
   estimated: boolean
 }
 
-export interface RecentItem {
-  anime: AnimeSummary
-  episode: number
-  at: string
-  kind: StreamKind
-  author: string | null
-}
-
 export interface StatsBucket {
   name: string
   count: number

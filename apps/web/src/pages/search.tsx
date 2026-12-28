@@ -12,8 +12,8 @@ import { RandomWheel } from '../components/random-anime'
 import { StudioLogo, studioKey, useStudios } from '../components/studio-logo'
 import { TLink } from '../components/transition-link'
 import { seiyuuPath, studioPath } from '../lib/anime-title'
-import { Page, Section, ShowMoreButton } from '../components/app-shell'
-import { DiscoverSections, DiscoverTop } from '../components/discover-sections'
+import { Page, PageHeader, Section, ShowMoreButton } from '../components/app-shell'
+import { DiscoverSections } from '../components/discover-sections'
 import { api } from '../lib/api'
 import { useListMarks } from '../lib/queries'
 import { useDocumentTitle } from '../lib/title'
@@ -159,110 +159,105 @@ export function SearchPage() {
 
   const searching = Boolean(q) || filtered
 
-  const hero = useQuery({ queryKey: ['discover', 'hero'], queryFn: () => api.discoverCollection('hero'), staleTime: 10 * 60_000 })
-
   return (
-    <>
-      <DiscoverTop items={hero.data ?? []} loading={hero.isPending} title={t('nav.search')}>
-        <div className="flex flex-wrap gap-3">
-          <div className="relative w-full xl:w-auto xl:min-w-64 xl:flex-1">
-            <SearchIcon className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-subtle-foreground" />
-            <Input value={input} onChange={(e) => changeInput(e.target.value)} placeholder={t('search.placeholder')} className="h-11 rounded-xl pl-10 text-[0.9375rem]" autoFocus />
-            {input ? (
-              <button type="button" onClick={() => changeInput('')} className="absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer rounded-md p-1 text-subtle-foreground hover:text-foreground">
-                <RiCloseFill className="size-4" />
+    <Page>
+      <PageHeader title={t('nav.search')} />
+      <div className="mb-10 flex flex-wrap gap-3">
+        <div className="relative w-full xl:w-auto xl:min-w-64 xl:flex-1">
+          <SearchIcon className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-subtle-foreground" />
+          <Input value={input} onChange={(e) => changeInput(e.target.value)} placeholder={t('search.placeholder')} className="h-11 rounded-xl pl-10 text-[0.9375rem]" autoFocus />
+          {input ? (
+            <button type="button" onClick={() => changeInput('')} className="absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer rounded-md p-1 text-subtle-foreground hover:text-foreground">
+              <RiCloseFill className="size-4" />
+            </button>
+          ) : null}
+        </div>
+        <Select
+          className="h-11 w-44 rounded-xl px-3.5"
+          icon={<RiTvFill />}
+          value={filters.type ?? ANY}
+          onValueChange={(v) => setFilter('type', v)}
+          options={[{ value: ANY, label: `${t('search.type')}: ${t('common.any')}` }, ...ANIME_TYPES.slice(0, 6).map((v) => ({ value: v, label: t(`type.${v}`) }))]}
+        />
+        <Select
+          className="h-11 w-48 rounded-xl px-3.5"
+          icon={<RiBroadcastFill />}
+          value={filters.status ?? ANY}
+          onValueChange={(v) => setFilter('status', v)}
+          options={[{ value: ANY, label: `${t('search.status')}: ${t('common.any')}` }, ...STATUSES.filter((v) => features.includes('upcoming') || v !== 'upcoming').map((v) => ({ value: v, label: t(`airing.${v}`) }))]}
+        />
+        {!features.includes('sort') ? null : (
+          <Select
+            className="h-11 w-60 rounded-xl px-3.5"
+            icon={<RiSortDesc />}
+            value={filters.order_by ?? ANY}
+            onValueChange={(v) => setFilter('order_by', v)}
+            prefix={t('search.order')}
+            options={[{ value: ANY, label: t('common.any') }, ...ORDERS.map((v) => ({ value: v, label: t(`order.${v}`) }))]}
+          />
+        )}
+        {filtered ? (
+          <Button variant="ghost" className="h-11 rounded-xl px-3.5" onClick={() => setParams(q ? { q } : {}, { replace: true })}>
+            <RiCloseFill />
+            {t('search.reset')}
+          </Button>
+        ) : null}
+        <div className="ml-auto flex xl:ml-0">
+          <RandomWheel params={randomParams} />
+        </div>
+        {tags.length ? (
+          <div className="flex w-full flex-wrap gap-1.5">
+            {visibleTags.map((g) => {
+              const active = selectedGenres.includes(String(g.id))
+              return (
+                <button
+                  key={g.id}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => toggleGenre(String(g.id))}
+                  className={cn(
+                    'inline-flex h-7 cursor-pointer items-center rounded-full px-3 text-[0.8125rem] font-medium transition-colors',
+                    active ? 'bg-accent text-accent-foreground' : 'bg-field text-muted-foreground hover:bg-field-hover hover:text-foreground',
+                  )}
+                >
+                  {g.name}
+                </button>
+              )
+            })}
+            {tags.length > TAG_LIMIT ? (
+              <button type="button" onClick={() => setAllTags(!allTags)} className="inline-flex h-7 cursor-pointer items-center px-2 text-[0.8125rem] font-medium text-subtle-foreground hover:text-foreground">
+                {allTags ? t('search.lessTags') : t('search.moreTags', { count: tags.length - TAG_LIMIT })}
               </button>
             ) : null}
           </div>
-          <Select
-            className="h-11 w-44 rounded-xl px-3.5"
-            icon={<RiTvFill />}
-            value={filters.type ?? ANY}
-            onValueChange={(v) => setFilter('type', v)}
-            options={[{ value: ANY, label: `${t('search.type')}: ${t('common.any')}` }, ...ANIME_TYPES.slice(0, 6).map((v) => ({ value: v, label: t(`type.${v}`) }))]}
-          />
-          <Select
-            className="h-11 w-48 rounded-xl px-3.5"
-            icon={<RiBroadcastFill />}
-            value={filters.status ?? ANY}
-            onValueChange={(v) => setFilter('status', v)}
-            options={[{ value: ANY, label: `${t('search.status')}: ${t('common.any')}` }, ...STATUSES.filter((v) => features.includes('upcoming') || v !== 'upcoming').map((v) => ({ value: v, label: t(`airing.${v}`) }))]}
-          />
-          {!features.includes('sort') ? null : (
-            <Select
-              className="h-11 w-60 rounded-xl px-3.5"
-              icon={<RiSortDesc />}
-              value={filters.order_by ?? ANY}
-              onValueChange={(v) => setFilter('order_by', v)}
-              prefix={t('search.order')}
-              options={[{ value: ANY, label: t('common.any') }, ...ORDERS.map((v) => ({ value: v, label: t(`order.${v}`) }))]}
-            />
-          )}
-          {filtered ? (
-            <Button variant="ghost" className="h-11 rounded-xl px-3.5" onClick={() => setParams(q ? { q } : {}, { replace: true })}>
-              <RiCloseFill />
-              {t('search.reset')}
-            </Button>
-          ) : null}
-          <div className="ml-auto flex xl:ml-0">
-            <RandomWheel params={randomParams} />
-          </div>
-          {tags.length ? (
-            <div className="flex w-full flex-wrap gap-1.5">
-              {visibleTags.map((g) => {
-                const active = selectedGenres.includes(String(g.id))
-                return (
-                  <button
-                    key={g.id}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => toggleGenre(String(g.id))}
-                    className={cn(
-                      'inline-flex h-7 cursor-pointer items-center rounded-full px-3 text-[0.8125rem] font-medium transition-colors',
-                      active ? 'bg-accent text-accent-foreground' : 'bg-field text-muted-foreground hover:bg-field-hover hover:text-foreground',
-                    )}
-                  >
-                    {g.name}
-                  </button>
-                )
-              })}
-              {tags.length > TAG_LIMIT ? (
-                <button type="button" onClick={() => setAllTags(!allTags)} className="inline-flex h-7 cursor-pointer items-center px-2 text-[0.8125rem] font-medium text-subtle-foreground hover:text-foreground">
-                  {allTags ? t('search.lessTags') : t('search.moreTags', { count: tags.length - TAG_LIMIT })}
-                </button>
-              ) : null}
-            </div>
-          ) : null}
-        </div>
-      </DiscoverTop>
-      <Page className="pt-10 sm:pt-10">
-        {searching ? (
-          <div className="grow-empty">
-            {filtered ? null : <SearchExtras q={q} />}
-            <Section title={t('search.results')} className="mt-0 grow-empty">
-              {results.isPending ? (
-                <PosterGridSkeleton />
-              ) : results.isError ? (
-                <EmptyState mood="error" title={t('common.error')} description={results.error.message} action={<Button onClick={() => results.refetch()}>{t('common.retry')}</Button>} />
-              ) : !items.length ? (
-                <EmptyState title={t('search.nothing')} description={t('search.nothingHint')} />
-              ) : (
-                <>
-                  <PosterGrid fullRows={results.hasNextPage}>
-                    {items.map((a) => (
-                      <AnimeCard key={a.malId} anime={a} mark={statuses?.[a.malId]} />
-                    ))}
-                  </PosterGrid>
-                  {results.hasNextPage ? (
-                    <ShowMoreButton loading={results.isFetchingNextPage} onClick={() => results.fetchNextPage()} />
-                  ) : null}
-                </>
-              )}
-            </Section>
-          </div>
         ) : null}
-        <DiscoverSections />
-      </Page>
-    </>
+      </div>
+      {searching ? (
+        <div className="grow-empty">
+          {filtered ? null : <SearchExtras q={q} />}
+          <Section title={t('search.results')} className="mt-0 grow-empty">
+            {results.isPending ? (
+              <PosterGridSkeleton />
+            ) : results.isError ? (
+              <EmptyState mood="error" title={t('common.error')} description={results.error.message} action={<Button onClick={() => results.refetch()}>{t('common.retry')}</Button>} />
+            ) : !items.length ? (
+              <EmptyState title={t('search.nothing')} description={t('search.nothingHint')} />
+            ) : (
+              <>
+                <PosterGrid fullRows={results.hasNextPage}>
+                  {items.map((a) => (
+                    <AnimeCard key={a.malId} anime={a} mark={statuses?.[a.malId]} />
+                  ))}
+                </PosterGrid>
+                {results.hasNextPage ? (
+                  <ShowMoreButton loading={results.isFetchingNextPage} onClick={() => results.fetchNextPage()} />
+                ) : null}
+              </>
+            )}
+          </Section>
+        </div>
+      ) : null}
+      <DiscoverSections />
+    </Page>
   )
 }
