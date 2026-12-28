@@ -134,8 +134,8 @@ export function ChangelogPage() {
         <PageHeader title={t('changelog.title')} description={t('changelog.description')} />
         {log.isPending ? (
           <ChangelogSkeleton />
-        ) : log.isError ? (
-          <EmptyState mood="error" title={t('common.error')} description={log.error.message} action={<Button onClick={() => log.refetch()}>{t('common.retry')}</Button>} />
+        ) : !log.data ? (
+          <EmptyState mood="error" title={t('common.error')} description={log.error?.message} action={<Button onClick={() => log.refetch()}>{t('common.retry')}</Button>} />
         ) : !releases.length ? (
           <EmptyState mood="sleepy" title={t('changelog.empty')} />
         ) : (

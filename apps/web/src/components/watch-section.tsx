@@ -236,7 +236,7 @@ export function WatchSection({ anime, entry, room }: { anime: AnimeDetails; entr
           void client.invalidateQueries({ queryKey: keys.home })
           void client.invalidateQueries({ queryKey: ['list'] })
         }
-      })
+      }, () => undefined)
     },
     [malId, episode, client, watchedAt],
   )
@@ -308,11 +308,11 @@ export function WatchSection({ anime, entry, room }: { anime: AnimeDetails; entr
         <Spinner />
       </PlayerMessage>
     )
-  } else if (translations.isError) {
+  } else if (translations.isError && !translations.data) {
     body = <PlayerMessage mood="error">{errorMessage(translations.error, t)}</PlayerMessage>
   } else if (!translations.data?.length) {
     body = <PlayerMessage>{t('player.noTranslations')}</PlayerMessage>
-  } else if (stream.isError) {
+  } else if (stream.isError && !stream.data) {
     body = (
       <PlayerMessage
         mood="error"

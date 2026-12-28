@@ -1,11 +1,16 @@
-import { type InfiniteData, QueryClient, useIsMutating, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { type InfiniteData, QueryCache, QueryClient, useIsMutating, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { AnimePage, ListEntry, ListEntryInput, ListResponse, User } from '@yoru/shared'
 import { toast } from '@yoru/ui'
 import { useSyncExternalStore } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ApiError, api } from './api'
 
-export const queryClient = new QueryClient({
+export const queryClient: QueryClient = new QueryClient({
+  queryCache: new QueryCache({
+    onError: (error) => {
+      if (error instanceof ApiError && error.status === 401 && queryClient.getQueryData(['me'])) queryClient.setQueryData(['me'], null)
+    },
+  }),
   defaultOptions: {
     queries: {
       staleTime: 30_000,

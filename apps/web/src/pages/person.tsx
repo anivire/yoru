@@ -208,7 +208,7 @@ export function PersonPage() {
   useDocumentTitle(first?.name)
 
   if (person.isPending) return <PersonSkeleton />
-  if (person.isError || !first) {
+  if (!first) {
     return (
       <Page>
         <EmptyState mood="error" title={t('person.notFound')} />

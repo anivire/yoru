@@ -79,6 +79,8 @@ export class ApiError extends Error {
   }
 }
 
+const KEEPALIVE_LIMIT = 15_000
+
 async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
   const form = body instanceof FormData
   const blob = body instanceof Blob
@@ -86,6 +88,7 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
     method,
     credentials: 'same-origin',
     headers: body === undefined || form ? undefined : { 'Content-Type': blob ? body.type : 'application/json' },
+    keepalive: method !== 'GET' && body !== undefined && !form && !blob && JSON.stringify(body).length < KEEPALIVE_LIMIT,
     body: body === undefined ? undefined : form || blob ? body : JSON.stringify(body),
   })
   if (!res.ok) {

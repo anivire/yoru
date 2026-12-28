@@ -370,7 +370,7 @@ export function ActivityFeed({ queryKey, fetchPage, showUser = false, empty }: {
   const items = feed.data?.pages.flatMap((p) => p.items) ?? []
   const days = buildDays(items)
   if (feed.isPending) return <FeedSkeleton />
-  if (feed.isError) return <EmptyState mood="error" title={t('common.error')} description={feed.error.message} action={<Button onClick={() => feed.refetch()}>{t('common.retry')}</Button>} />
+  if (!feed.data) return <EmptyState mood="error" title={t('common.error')} description={feed.error?.message} action={<Button onClick={() => feed.refetch()}>{t('common.retry')}</Button>} />
   if (!items.length) return empty
   return (
     <div className="relative">

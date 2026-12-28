@@ -335,7 +335,7 @@ function ProfileStats({ username }: { username: string }) {
   const tz = Intl.DateTimeFormat().resolvedOptions().timeZone
   const stats = useQuery({ queryKey: ['profile', username, 'stats'], queryFn: () => api.profileStats(username, tz) })
   if (stats.isPending) return <StatsSkeleton />
-  if (stats.isError) return <EmptyState mood="error" title={t('common.error')} />
+  if (!stats.data) return <EmptyState mood="error" title={t('common.error')} />
   return stats.data.totals.titles ? <StatsView stats={stats.data} /> : <EmptyState mood="sleepy" title={t('stats.empty')} />
 }
 
@@ -441,7 +441,7 @@ export function ProfilePage() {
     <Page className="sm:pt-[calc(var(--page-top,2rem)*2)]">
       {profile.isPending ? (
         <ProfileSkeleton />
-      ) : profile.isError || !data ? (
+      ) : !data ? (
         <EmptyState mood="error" title={t('profile.notFound')} />
       ) : (
         <div className="grow-empty flex flex-col gap-6 lg:flex-row!">

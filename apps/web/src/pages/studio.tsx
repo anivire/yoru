@@ -52,7 +52,7 @@ export function StudioPage() {
       </>
     )
   }
-  if (studio.isError || !first) {
+  if (!first) {
     return (
       <Page>
         <EmptyState mood="error" title={t('studio.notFound')} />

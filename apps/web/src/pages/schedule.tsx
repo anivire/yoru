@@ -220,7 +220,7 @@ export function SchedulePage() {
 
       {isPending || switching ? (
         <ScheduleSkeleton />
-      ) : isError ? (
+      ) : isError && !data ? (
         <EmptyState mood="error" title={t('schedule.empty')} />
       ) : (
         <>

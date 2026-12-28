@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AnimeCard, PosterGrid, WatchingCard } from '../components/anime-cards'
 import { ListTableSkeleton, PosterGridSkeleton } from '../components/skeletons'
-import { Page, PageHeader } from '../components/app-shell'
+import { Page, PageHeader, ShowMoreButton } from '../components/app-shell'
 import { ShareButton } from '../components/share-list'
 import { api } from '../lib/api'
 import { exportFormatName } from '../lib/format'
@@ -33,7 +33,7 @@ export function ListsPage() {
     getNextPageParam: (last) => (last.offset + last.items.length < last.total ? last.offset + last.items.length : undefined),
     placeholderData: keepPreviousData,
   })
-  const { isPending, hasNextPage, isFetchingNextPage, fetchNextPage } = query
+  const { isPending, hasNextPage, isFetchNextPageError, isFetchingNextPage, fetchNextPage } = query
   const first = query.data?.pages[0]
   const items = useMemo(() => query.data?.pages.flatMap((p) => p.items) ?? [], [query.data])
   const years = first?.facets.years ?? []
@@ -41,7 +41,7 @@ export function ListsPage() {
   const sentinel = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const el = sentinel.current
-    if (!el || !hasNextPage) return
+    if (!el || !hasNextPage || isFetchNextPageError) return
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry?.isIntersecting && !isFetchingNextPage) void fetchNextPage()
@@ -50,7 +50,7 @@ export function ListsPage() {
     )
     observer.observe(el)
     return () => observer.disconnect()
-  }, [hasNextPage, isFetchingNextPage, fetchNextPage, items.length])
+  }, [hasNextPage, isFetchNextPageError, isFetchingNextPage, fetchNextPage, items.length])
 
   return (
     <Page>
@@ -107,6 +107,8 @@ export function ListsPage() {
         ) : (
           <PosterGridSkeleton />
         )
+      ) : !query.data ? (
+        <EmptyState mood="error" title={t('common.error')} description={query.error?.message} action={<Button onClick={() => query.refetch()}>{t('common.retry')}</Button>} />
       ) : !items.length ? (
         <EmptyState mood="sleepy" title={t('lists.empty')} />
       ) : view === 'table' ? (
@@ -133,7 +135,7 @@ export function ListsPage() {
       )}
       {hasNextPage ? (
         <div ref={sentinel} className="mt-6">
-          {isFetchingNextPage ? view === 'table' ? <ListTableSkeleton rows={4} /> : <PosterGridSkeleton count={6} /> : <div className="h-px" />}
+          {isFetchingNextPage ? view === 'table' ? <ListTableSkeleton rows={4} /> : <PosterGridSkeleton count={6} /> : isFetchNextPageError ? <ShowMoreButton className="mt-0" onClick={() => fetchNextPage()} /> : <div className="h-px" />}
         </div>
       ) : null}
     </Page>

@@ -238,8 +238,8 @@ export function SearchPage() {
           <Section title={t('search.results')} className="mt-0 grow-empty">
             {results.isPending ? (
               <PosterGridSkeleton />
-            ) : results.isError ? (
-              <EmptyState mood="error" title={t('common.error')} description={results.error.message} action={<Button onClick={() => results.refetch()}>{t('common.retry')}</Button>} />
+            ) : !results.data ? (
+              <EmptyState mood="error" title={t('common.error')} description={results.error?.message} action={<Button onClick={() => results.refetch()}>{t('common.retry')}</Button>} />
             ) : !items.length ? (
               <EmptyState title={t('search.nothing')} description={t('search.nothingHint')} />
             ) : (

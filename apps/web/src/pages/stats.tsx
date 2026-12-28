@@ -283,8 +283,8 @@ export function StatsPage() {
       <PageHeader title={t('stats.title')} description={t('stats.description')} actions={<ShareButton kind="stats" />} />
       {stats.isPending ? (
         <StatsSkeleton />
-      ) : stats.isError ? (
-        <EmptyState mood="error" title={t('common.error')} description={stats.error.message} action={<Button onClick={() => stats.refetch()}>{t('common.retry')}</Button>} />
+      ) : !stats.data ? (
+        <EmptyState mood="error" title={t('common.error')} description={stats.error?.message} action={<Button onClick={() => stats.refetch()}>{t('common.retry')}</Button>} />
       ) : !stats.data.totals.titles ? (
         <EmptyState mood="sleepy" title={t('stats.empty')} description={t('stats.emptyHint')} />
       ) : (

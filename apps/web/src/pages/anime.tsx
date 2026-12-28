@@ -261,12 +261,12 @@ export function AnimePage() {
   const malId = Number.parseInt(param, 10)
   const { backdrop } = useAppearance()
   const queryClient = useQueryClient()
-  const { data, isPending, isError, error } = useQuery({ queryKey: keys.anime(malId), queryFn: () => api.anime(malId), enabled: malId > 0 })
+  const { data, isPending, error } = useQuery({ queryKey: keys.anime(malId), queryFn: () => api.anime(malId), enabled: malId > 0 })
   const title = useAnimeTitle()
   useDocumentTitle(data ? title(data.anime) : undefined)
 
   if (isPending) return <AnimePageSkeleton single={cachedEpisodeCount(queryClient, malId) === 1} />
-  if (isError || !data) {
+  if (!data) {
     return (
       <Page>
         <EmptyState mood="error" title={t('anime.notFound')} description={error?.message} />

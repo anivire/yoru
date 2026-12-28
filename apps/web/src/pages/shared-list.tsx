@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useParams, useSearchParams } from 'react-router'
 import { AnimeCard, PosterGrid, WatchingCard } from '../components/anime-cards'
+import { ShowMoreButton } from '../components/app-shell'
 import { PublicShell } from '../components/public-shell'
 import { PosterGridSkeleton } from '../components/skeletons'
 import { api } from '../lib/api'
@@ -29,14 +30,14 @@ export function ListBrowser({ queryKey, fetchPage, external = false }: { queryKe
     placeholderData: keepPreviousData,
     retry: false,
   })
-  const { isPending, isError, hasNextPage, isFetchingNextPage, fetchNextPage } = query
+  const { isPending, hasNextPage, isFetchNextPageError, isFetchingNextPage, fetchNextPage } = query
   const first = query.data?.pages[0]
   const items = useMemo(() => query.data?.pages.flatMap((p) => p.items) ?? [], [query.data])
   const sentinel = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     const el = sentinel.current
-    if (!el || !hasNextPage) return
+    if (!el || !hasNextPage || isFetchNextPageError) return
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry?.isIntersecting && !isFetchingNextPage) void fetchNextPage()
@@ -45,9 +46,9 @@ export function ListBrowser({ queryKey, fetchPage, external = false }: { queryKe
     )
     observer.observe(el)
     return () => observer.disconnect()
-  }, [hasNextPage, isFetchingNextPage, fetchNextPage, items.length])
+  }, [hasNextPage, isFetchNextPageError, isFetchingNextPage, fetchNextPage, items.length])
 
-  if (isError) return <EmptyState mood="error" title={t('share.notFound')} description={t('share.notFoundHint')} />
+  if (!isPending && !query.data) return <EmptyState mood="error" title={t('share.notFound')} description={t('share.notFoundHint')} />
   return (
     <div className="grow-empty">
       <Segmented
@@ -97,7 +98,7 @@ export function ListBrowser({ queryKey, fetchPage, external = false }: { queryKe
       )}
       {hasNextPage ? (
         <div ref={sentinel} className="mt-6">
-          {isFetchingNextPage ? view === 'table' ? <ListTableSkeleton rows={4} /> : <PosterGridSkeleton count={6} /> : <div className="h-px" />}
+          {isFetchingNextPage ? view === 'table' ? <ListTableSkeleton rows={4} /> : <PosterGridSkeleton count={6} /> : isFetchNextPageError ? <ShowMoreButton className="mt-0" onClick={() => fetchNextPage()} /> : <div className="h-px" />}
         </div>
       ) : null}
     </div>
@@ -108,8 +109,8 @@ function SharedStats({ token }: { token: string }) {
   const { t } = useTranslation()
   const tz = Intl.DateTimeFormat().resolvedOptions().timeZone
   const stats = useQuery({ queryKey: ['public-stats', token], queryFn: () => api.publicStats(token, tz), retry: false })
-  if (stats.isError) return <EmptyState mood="error" title={t('share.notFound')} description={t('share.notFoundHint')} />
   if (stats.isPending) return <StatsSkeleton />
+  if (!stats.data) return <EmptyState mood="error" title={t('share.notFound')} description={t('share.notFoundHint')} />
   return stats.data.totals.titles ? <StatsView stats={stats.data} /> : <EmptyState mood="sleepy" title={t('stats.empty')} />
 }
 
@@ -130,7 +131,7 @@ export function SharedListPage() {
 
   return (
     <PublicShell>
-      {share.isError ? (
+      {share.isError && !share.data ? (
         <EmptyState mood="error" title={t('share.notFound')} description={t('share.notFoundHint')} />
       ) : (
         <>

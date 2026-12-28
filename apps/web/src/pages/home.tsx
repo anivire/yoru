@@ -105,7 +105,7 @@ function FriendsWatching() {
 export function HomePage() {
   const { t } = useTranslation()
   const client = useQueryClient()
-  const { data, isPending } = useQuery({ queryKey: keys.home, queryFn: api.home })
+  const { data, isPending, error, refetch } = useQuery({ queryKey: keys.home, queryFn: api.home })
   useDocumentTitle(t('nav.home'))
   const hide = useMutation({
     mutationFn: api.hideContinue,
@@ -121,8 +121,15 @@ export function HomePage() {
   const { showHero, homeSections } = useAppearance()
 
   if (isPending) return <HomeSkeleton />
+  if (!data) {
+    return (
+      <Page>
+        <EmptyState mood="error" title={t('common.error')} description={error?.message} action={<Button onClick={() => refetch()}>{t('common.retry')}</Button>} />
+      </Page>
+    )
+  }
 
-  const empty = !data || (!data.continueWatching.length && !data.upcoming.length && !data.watching.length)
+  const empty = !data.continueWatching.length && !data.upcoming.length && !data.watching.length
 
   const sections: Record<HomeSectionId, ReactNode> = {
     continue: data?.continueWatching.length ? (
