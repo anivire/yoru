@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import type { AnimeCharacter, ListStatus, WatchOrderEntry } from '@yoru/shared'
+import type { AnimeCharacter, AnimeSummary, ListStatus, WatchOrderEntry } from '@yoru/shared'
 import { Image, Input, Lightbox, Mascot, Segmented, Skeleton, cn } from '@yoru/ui'
 import { RiCornerDownRightLine, RiSearchLine } from '@remixicon/react'
 import { type ReactNode, useState } from 'react'
@@ -15,6 +15,7 @@ import { animePath, seiyuuPath, useAnimeTitle } from '../lib/anime-title'
 import { StatusText } from '../lib/list-status'
 import type { Crumb } from './breadcrumbs'
 import { WatchOrderSkeleton } from './skeletons'
+import { CharacterHeart } from './favorites'
 
 export function useAnimeExtras(malId: number) {
   return useQuery({ queryKey: keys.extras(malId), queryFn: () => api.extras(malId), staleTime: 60 * 60_000 })
@@ -140,13 +141,16 @@ function Portrait({ src }: { src: string | null }) {
   return <div className="aspect-[3/4] overflow-hidden bg-muted">{src ? <Image src={src} alt="" loading="lazy" fallback className="h-full w-full object-cover" /> : null}</div>
 }
 
-function CharacterCard({ character, from }: { character: AnimeCharacter; from?: Crumb }) {
+function CharacterCard({ character, anime, from }: { character: AnimeCharacter; anime?: AnimeSummary; from?: Crumb }) {
   const { t } = useTranslation()
   const va = character.voiceActor
   return (
     <div className="overflow-hidden rounded-xl bg-foreground/[0.04]">
       <div className="grid grid-cols-2">
-        <Portrait src={character.imageUrl} />
+        <div className="group/character relative">
+          <Portrait src={character.imageUrl} />
+          {anime ? <CharacterHeart character={character} anime={anime} /> : null}
+        </div>
         {va ? (
           <TLink to={seiyuuPath(va.id, va.name)} state={{ from }} aria-label={va.name} className="transition-[filter] duration-200 hover:brightness-110">
             <Portrait src={va.imageUrl} />
@@ -212,7 +216,7 @@ function CharactersSection({ malId }: { malId: number }) {
       {shown.length ? (
         <Rail>
           {shown.map((c) => (
-            <CharacterCard key={c.id} character={c} from={from} />
+            <CharacterCard key={c.id} character={c} anime={page?.anime} from={from} />
           ))}
         </Rail>
       ) : (

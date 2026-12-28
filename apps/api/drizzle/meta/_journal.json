@@ -211,6 +211,13 @@
       "when": 1797989939996,
       "tag": "0029_comment_cleanup",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "6",
+      "when": 1798498583669,
+      "tag": "0030_favorite_characters",
+      "breakpoints": true
     }
   ]
 }

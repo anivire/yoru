@@ -275,6 +275,13 @@ export interface AnimeCharacter {
   voiceActor: { id: number; name: string; imageUrl: string | null } | null
 }
 
+export interface FavoriteCharacter {
+  id: number
+  name: string
+  imageUrl: string | null
+  anime: AnimeSummary
+}
+
 export interface PersonRole {
   anime: AnimeSummary
   characters: { id: number; name: string; imageUrl: string | null; role: AnimeCharacter['role'] }[]
@@ -939,6 +946,7 @@ export interface ProfileSettings {
   shareActivity: boolean
   bannerMalId: number | null
   favorites: AnimeSummary[]
+  favoriteCharacters: FavoriteCharacter[]
 }
 
 export const PROFILE_FAVORITES_MAX = 5
@@ -946,6 +954,7 @@ export const PROFILE_FAVORITES_MAX = 5
 export const profileUpdateSchema = z.object({
   bannerMalId: z.number().int().positive().nullable().optional(),
   favorites: z.array(z.number().int().positive()).max(PROFILE_FAVORITES_MAX).optional(),
+  favoriteCharacters: z.array(z.object({ id: z.number().int().positive(), malId: z.number().int().positive() })).max(PROFILE_FAVORITES_MAX).optional(),
   displayName: z.string().trim().max(40).nullable().optional(),
   bio: z.string().trim().max(300).nullable().optional(),
   profileVisibility: z.enum(['everyone', 'friends']).optional(),
@@ -972,6 +981,7 @@ export interface UserProfile {
   statuses: Record<ListStatus, number> | null
   banner: string | null
   favorites: AnimeSummary[]
+  favoriteCharacters: FavoriteCharacter[]
 }
 
 export type FriendTitles = Record<number, UserCard[]>

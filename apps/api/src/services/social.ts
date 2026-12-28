@@ -1,5 +1,5 @@
 import { and, eq, inArray, or, sql } from 'drizzle-orm'
-import type { AnimeSummary, AvatarCrop, PersonCard, Relation, UserCard, Visibility } from '@yoru/shared'
+import type { AnimeSummary, AvatarCrop, FavoriteCharacter, PersonCard, Relation, UserCard, Visibility } from '@yoru/shared'
 import { db, now } from '../db/client'
 import { anime, blocks, friendships, listEntries, socialNotifications, users } from '../db/schema'
 import { toSummary } from './anime'
@@ -93,6 +93,14 @@ export function summariesFor(ids: number[]): AnimeSummary[] {
   return ids.flatMap((id) => {
     const row = rows.get(id)
     return row ? [toSummary(row)] : []
+  })
+}
+
+export function characterCards(characters: (typeof users.$inferSelect)['favoriteCharacters']): FavoriteCharacter[] {
+  const titles = new Map(summariesFor(characters.map((c) => c.malId)).map((a) => [a.malId, a]))
+  return characters.flatMap(({ malId, ...character }) => {
+    const title = titles.get(malId)
+    return title ? [{ ...character, anime: title }] : []
   })
 }
 

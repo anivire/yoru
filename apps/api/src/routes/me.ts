@@ -9,7 +9,9 @@ import { activity, animeNotes, blocks, continueHidden, feedEvents, imports, invi
 import { type AppEnv, currentSessionId, destroySession, requireAuth, toUser } from '../lib/auth'
 import { randomToken, verifyPassword } from '../lib/crypto'
 import { parseBody } from '../lib/validate'
-import { personCards, summariesFor } from '../services/social'
+import { animeExtras } from '../services/extras'
+import { pickedFavorites } from '../services/lists'
+import { characterCards, personCards, summariesFor } from '../services/social'
 import { MAX_AVATAR_BYTES, MAX_GIF_AVATAR_BYTES, imageType, removeAvatar, saveAvatar } from './users'
 
 const inviter = alias(users, 'inviter')
@@ -57,11 +59,27 @@ function readProfile(userId: number): ProfileSettings {
       shareActivity: users.shareActivity,
       bannerMalId: users.bannerMalId,
       favorites: users.favorites,
+      favoriteCharacters: users.favoriteCharacters,
     })
     .from(users)
     .where(eq(users.id, userId))
     .get()!
-  return { ...row, favorites: summariesFor(row.favorites) }
+  return { ...row, favorites: summariesFor(pickedFavorites(userId, row.favorites)), favoriteCharacters: characterCards(row.favoriteCharacters) }
+}
+
+async function resolveCharacters(userId: number, picked: { id: number; malId: number }[]) {
+  const saved = db.select({ characters: users.favoriteCharacters }).from(users).where(eq(users.id, userId)).get()!.characters
+  const unique = [...new Map(picked.map((c) => [c.id, c])).values()]
+  const found = await Promise.all(
+    unique.map(async ({ id, malId }) => {
+      const known = saved.find((c) => c.id === id)
+      if (known) return known
+      if (!summariesFor([malId]).length) return null
+      const character = (await animeExtras(malId)).characters.find((c) => c.id === id)
+      return character ? { id, malId, name: character.name, imageUrl: character.imageUrl } : null
+    }),
+  )
+  return found.filter((c) => c !== null)
 }
 
 export const meRoutes = new Hono<AppEnv>()
@@ -70,12 +88,15 @@ export const meRoutes = new Hono<AppEnv>()
   .patch('/profile', async (c) => {
     const input = await parseBody(c, profileUpdateSchema)
     const known = (ids: number[]) => new Set(summariesFor(ids).map((a) => a.malId))
-    const favorites = input.favorites ? [...new Set(input.favorites)].filter((id) => known(input.favorites!).has(id)) : undefined
+    const { favoriteCharacters: picked, ...fields } = input
+    const favorites = input.favorites ? pickedFavorites(c.get('user').id, input.favorites) : undefined
+    const favoriteCharacters = picked ? await resolveCharacters(c.get('user').id, picked) : undefined
     const patch = {
-      ...input,
+      ...fields,
       ...(input.displayName !== undefined ? { displayName: input.displayName || null } : {}),
       ...(input.bio !== undefined ? { bio: input.bio || null } : {}),
       ...(favorites !== undefined ? { favorites } : {}),
+      ...(favoriteCharacters !== undefined ? { favoriteCharacters } : {}),
       ...(input.bannerMalId ? { bannerMalId: known([input.bannerMalId]).has(input.bannerMalId) ? input.bannerMalId : null } : {}),
     }
     if (Object.keys(patch).length) db.update(users).set(patch).where(eq(users.id, c.get('user').id)).run()

@@ -51,6 +51,7 @@ import { StatsSkeleton, StatsView } from './stats'
 import { UserGrid, UserGridSkeleton } from '../components/user-grid'
 import { RecapWidget } from '../components/recap-widget'
 import { ProfileEditDialog } from '../components/profile-settings'
+import { FavoriteSections, FavoritesSkeleton } from '../components/favorites'
 
 const TABS = ['overview', 'list', 'stats', 'friends'] as const
 type Tab = (typeof TABS)[number]
@@ -341,10 +342,12 @@ function ProfileStats({ username }: { username: string }) {
 function Overview({ profile }: { profile: UserProfile }) {
   const { t } = useTranslation()
   const self = profile.relation === 'self'
-  if (!self && !profile.canSeeActivity && !profile.canSeeStats) return <EmptyState mood="sleepy" title={t('profile.noOverview')} />
+  const hasFavorites = profile.favorites.length > 0 || profile.favoriteCharacters.length > 0
+  if (!self && !hasFavorites && !profile.canSeeActivity && !profile.canSeeStats) return <EmptyState mood="sleepy" title={t('profile.noOverview')} />
   return (
     <div className="grow-empty flex flex-col gap-6">
       {profile.canSeeStats ? <RecapWidget username={profile.user.username} self={self} name={nameOf(profile.user)} /> : null}
+      {self || hasFavorites ? <FavoriteSections profile={profile} self={self} /> : null}
       {profile.canSeeActivity ? (
         <section className="grow-empty">
           <ActivityFeed
@@ -372,17 +375,7 @@ function TabSkeleton({ tab }: { tab: Tab }) {
   if (tab === 'friends') return <UserGridSkeleton />
   return (
     <div className="grow-empty flex flex-col gap-6">
-      <section className="rounded-xl bg-surface p-4 sm:p-5">
-        <Skeleton className="mb-3 h-8 w-28 rounded-md" />
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] sm:grid-cols-[repeat(auto-fill,minmax(10rem,1fr))] gap-x-3 gap-y-4">
-          {Array.from({ length: 5 }, (_, i) => (
-            <div key={i} className="flex flex-col gap-2">
-              <Skeleton className="aspect-[2/3] rounded-xl" />
-              <Skeleton className="h-4 w-4/5 rounded-md" />
-            </div>
-          ))}
-        </div>
-      </section>
+      <FavoritesSkeleton />
       <section className="grow-empty">
         <FeedSkeleton />
       </section>
@@ -430,7 +423,7 @@ export function ProfilePage() {
   const data = profile.data
   const requested = (TABS as readonly string[]).includes(params.get('tab') ?? '') ? (params.get('tab') as Tab) : 'overview'
   const available: Record<Tab, boolean> = { overview: true, list: Boolean(data?.canSeeList), stats: Boolean(data?.canSeeStats), friends: Boolean(data?.canSeeFriends) }
-  const everythingHidden = Boolean(data && data.relation !== 'self' && !data.canSeeList && !data.canSeeStats && !data.canSeeFriends && !data.canSeeActivity && !data.favorites.length)
+  const everythingHidden = Boolean(data && data.relation !== 'self' && !data.canSeeList && !data.canSeeStats && !data.canSeeFriends && !data.canSeeActivity && !data.favorites.length && !data.favoriteCharacters.length)
   const tab = available[requested] ? requested : 'overview'
   const shownTab = useDeferredValue(tab)
   const setTab = (next: Tab) => setParams(next === 'overview' ? {} : { tab: next }, { replace: true })

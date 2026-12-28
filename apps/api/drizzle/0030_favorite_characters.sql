@@ -1,0 +1,1 @@
+ALTER TABLE `users` ADD `favorite_characters` text DEFAULT '[]' NOT NULL;

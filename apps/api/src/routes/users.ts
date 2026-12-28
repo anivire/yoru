@@ -10,12 +10,12 @@ import { env } from '../env'
 import { type AppEnv, requireAuth } from '../lib/auth'
 import { notFound } from '../lib/http'
 import { intParam, parseBody } from '../lib/validate'
-import { bannerUrl, blockedBetween, canSee, cardColumns, friendIds, hiddenUserIds, personCards, relation, summariesFor, toCard } from '../services/social'
+import { bannerUrl, blockedBetween, canSee, cardColumns, characterCards, friendIds, hiddenUserIds, personCards, relation, summariesFor, toCard } from '../services/social'
 import { feedPage } from '../services/feed'
 import { recap } from '../services/recap'
 import { userStats } from '../services/stats'
 import { listPage } from './list'
-import { favoriteIds } from '../services/lists'
+import { favoriteIds, pickedFavorites } from '../services/lists'
 
 const SEARCH_LIMIT = 20
 const RECENT_LIMIT = 20
@@ -138,6 +138,7 @@ export const userRoutes = new Hono<AppEnv>()
     const canSeeList = !hidden && canSee(viewer.id, owner.id, owner.listVisibility)
     const canSeeStats = !hidden && canSee(viewer.id, owner.id, owner.statsVisibility)
     const canSeeFriends = !hidden && canSee(viewer.id, owner.id, owner.friendsVisibility)
+    const picked = hidden ? [] : pickedFavorites(owner.id, owner.favorites)
     const body: UserProfile = {
       user: toCard(owner),
       bio: hidden ? null : owner.bio,
@@ -152,7 +153,8 @@ export const userRoutes = new Hono<AppEnv>()
       friends: canSeeFriends ? friendIds(owner.id).length : 0,
       statuses: canSeeList || canSeeStats ? statusCounts(owner.id) : null,
       banner: hidden ? null : bannerUrl(owner.bannerMalId),
-      favorites: hidden ? [] : summariesFor(owner.favorites.length ? owner.favorites : favoriteIds(owner.id, PROFILE_FAVORITES_MAX)),
+      favorites: summariesFor(picked.length || !canSeeList ? picked : favoriteIds(owner.id, PROFILE_FAVORITES_MAX)),
+      favoriteCharacters: hidden ? [] : characterCards(owner.favoriteCharacters),
     }
     return c.json(body)
   })

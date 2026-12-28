@@ -40,7 +40,7 @@ Lists, a player with subtitles or dubs, a release calendar, friends and a shared
 - Voice actor pages with every role and the characters they played.
 
 **Together**
-- Profiles with an avatar (GIFs too), favourites and privacy settings for the list, stats and friends.
+- Profiles with an avatar (GIFs too), favourite anime and characters, and privacy settings for the list, stats and friends.
 - Friends, a feed of their activity, reactions and comments.
 - Recommend an anime to a friend or invite friends to a watch together room.
 - Blocking, and moderation tools for admins.

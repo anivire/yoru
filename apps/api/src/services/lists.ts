@@ -49,6 +49,12 @@ export function allEntries(userId: number, status?: ListStatus): ListEntryWithAn
     .map(({ entry, anime: a }) => ({ ...toEntry(entry), anime: toSummary(a), latestEpisode: airedEpisode(a.malId, a.latestEpisode) }))
 }
 
+export function pickedFavorites(userId: number, picked: number[]): number[] {
+  if (!picked.length) return []
+  const marked = new Set(favoriteIds(userId, -1))
+  return [...new Set(picked)].filter((id) => marked.has(id))
+}
+
 export function favoriteIds(userId: number, limit: number): number[] {
   return db
     .select({ malId: listEntries.malId })
