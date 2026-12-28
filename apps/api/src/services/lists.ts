@@ -8,7 +8,7 @@ import {
   type ListStatus,
 } from '@yoru/shared'
 import { db, now } from '../db/client'
-import { anime, listEntries } from '../db/schema'
+import { type StoredFavorite, anime, listEntries } from '../db/schema'
 import { toSummary } from './anime'
 import { logEpisodes } from './activity'
 import { airedEpisode } from './aired'
@@ -49,10 +49,10 @@ export function allEntries(userId: number, status?: ListStatus): ListEntryWithAn
     .map(({ entry, anime: a }) => ({ ...toEntry(entry), anime: toSummary(a), latestEpisode: airedEpisode(a.malId, a.latestEpisode) }))
 }
 
-export function pickedFavorites(userId: number, picked: number[]): number[] {
+export function pickedFavorites(userId: number, picked: StoredFavorite[]): StoredFavorite[] {
   if (!picked.length) return []
   const marked = new Set(favoriteIds(userId, -1))
-  return [...new Set(picked)].filter((id) => marked.has(id))
+  return picked.filter((item) => typeof item !== 'number' || marked.has(item))
 }
 
 export function favoriteIds(userId: number, limit: number): number[] {

@@ -51,7 +51,7 @@ import { StatsSkeleton, StatsView } from './stats'
 import { UserGrid, UserGridSkeleton } from '../components/user-grid'
 import { RecapWidget } from '../components/recap-widget'
 import { ProfileEditDialog } from '../components/profile-settings'
-import { FavoriteSections, FavoritesSkeleton } from '../components/favorites'
+import { FavoriteSection, FavoritesSkeleton } from '../components/favorites'
 
 const TABS = ['overview', 'list', 'stats', 'friends'] as const
 type Tab = (typeof TABS)[number]
@@ -342,12 +342,12 @@ function ProfileStats({ username }: { username: string }) {
 function Overview({ profile }: { profile: UserProfile }) {
   const { t } = useTranslation()
   const self = profile.relation === 'self'
-  const hasFavorites = profile.favorites.length > 0 || profile.favoriteCharacters.length > 0
+  const hasFavorites = profile.favorites.length > 0
   if (!self && !hasFavorites && !profile.canSeeActivity && !profile.canSeeStats) return <EmptyState mood="sleepy" title={t('profile.noOverview')} />
   return (
     <div className="grow-empty flex flex-col gap-6">
       {profile.canSeeStats ? <RecapWidget username={profile.user.username} self={self} name={nameOf(profile.user)} /> : null}
-      {self || hasFavorites ? <FavoriteSections profile={profile} self={self} /> : null}
+      {self || hasFavorites ? <FavoriteSection profile={profile} self={self} /> : null}
       {profile.canSeeActivity ? (
         <section className="grow-empty">
           <ActivityFeed
@@ -423,7 +423,7 @@ export function ProfilePage() {
   const data = profile.data
   const requested = (TABS as readonly string[]).includes(params.get('tab') ?? '') ? (params.get('tab') as Tab) : 'overview'
   const available: Record<Tab, boolean> = { overview: true, list: Boolean(data?.canSeeList), stats: Boolean(data?.canSeeStats), friends: Boolean(data?.canSeeFriends) }
-  const everythingHidden = Boolean(data && data.relation !== 'self' && !data.canSeeList && !data.canSeeStats && !data.canSeeFriends && !data.canSeeActivity && !data.favorites.length && !data.favoriteCharacters.length)
+  const everythingHidden = Boolean(data && data.relation !== 'self' && !data.canSeeList && !data.canSeeStats && !data.canSeeFriends && !data.canSeeActivity && !data.favorites.length)
   const tab = available[requested] ? requested : 'overview'
   const shownTab = useDeferredValue(tab)
   const setTab = (next: Tab) => setParams(next === 'overview' ? {} : { tab: next }, { replace: true })

@@ -1,5 +1,7 @@
 import { index, integer, primaryKey, real, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core'
 
+export type StoredFavorite = number | { id: number; malId: number; name: string; imageUrl: string | null }
+
 export const users = sqliteTable('users', {
   id: integer('id').primaryKey({ autoIncrement: true }),
   username: text('username').notNull(),
@@ -28,8 +30,7 @@ export const users = sqliteTable('users', {
   avatarVersion: integer('avatar_version'),
   avatarCrop: text('avatar_crop', { mode: 'json' }).$type<{ x: number; y: number; w: number; h: number }>(),
   bannerMalId: integer('banner_mal_id'),
-  favorites: text('favorites', { mode: 'json' }).$type<number[]>().notNull().default([]),
-  favoriteCharacters: text('favorite_characters', { mode: 'json' }).$type<{ id: number; malId: number; name: string; imageUrl: string | null }[]>().notNull().default([]),
+  favorites: text('favorites', { mode: 'json' }).$type<StoredFavorite[]>().notNull().default([]),
   profileVisibility: text('profile_visibility', { enum: ['everyone', 'friends'] }).notNull().default('everyone'),
   listVisibility: text('list_visibility', { enum: ['everyone', 'friends', 'private'] }).notNull().default('everyone'),
   statsVisibility: text('stats_visibility', { enum: ['everyone', 'friends', 'private'] }).notNull().default('everyone'),

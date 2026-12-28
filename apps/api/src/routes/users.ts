@@ -10,7 +10,7 @@ import { env } from '../env'
 import { type AppEnv, requireAuth } from '../lib/auth'
 import { notFound } from '../lib/http'
 import { intParam, parseBody } from '../lib/validate'
-import { bannerUrl, blockedBetween, canSee, cardColumns, characterCards, friendIds, hiddenUserIds, personCards, relation, summariesFor, toCard } from '../services/social'
+import { bannerUrl, blockedBetween, canSee, cardColumns, favoriteItems, friendIds, hiddenUserIds, personCards, relation, toCard } from '../services/social'
 import { feedPage } from '../services/feed'
 import { recap } from '../services/recap'
 import { userStats } from '../services/stats'
@@ -153,8 +153,7 @@ export const userRoutes = new Hono<AppEnv>()
       friends: canSeeFriends ? friendIds(owner.id).length : 0,
       statuses: canSeeList || canSeeStats ? statusCounts(owner.id) : null,
       banner: hidden ? null : bannerUrl(owner.bannerMalId),
-      favorites: summariesFor(picked.length || !canSeeList ? picked : favoriteIds(owner.id, PROFILE_FAVORITES_MAX)),
-      favoriteCharacters: hidden ? [] : characterCards(owner.favoriteCharacters),
+      favorites: favoriteItems(picked.length || !canSeeList ? picked : favoriteIds(owner.id, PROFILE_FAVORITES_MAX)),
     }
     return c.json(body)
   })

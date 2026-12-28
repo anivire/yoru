@@ -1,7 +1,7 @@
 import { and, eq, inArray, or, sql } from 'drizzle-orm'
-import type { AnimeSummary, AvatarCrop, FavoriteCharacter, PersonCard, Relation, UserCard, Visibility } from '@yoru/shared'
+import type { AnimeSummary, AvatarCrop, FavoriteItem, PersonCard, Relation, UserCard, Visibility } from '@yoru/shared'
 import { db, now } from '../db/client'
-import { anime, blocks, friendships, listEntries, socialNotifications, users } from '../db/schema'
+import { type StoredFavorite, anime, blocks, friendships, listEntries, socialNotifications, users } from '../db/schema'
 import { toSummary } from './anime'
 
 type CardRow = { id: number; username: string; displayName: string | null; avatarVersion: number | null; avatarCrop: AvatarCrop | null }
@@ -96,11 +96,12 @@ export function summariesFor(ids: number[]): AnimeSummary[] {
   })
 }
 
-export function characterCards(characters: (typeof users.$inferSelect)['favoriteCharacters']): FavoriteCharacter[] {
-  const titles = new Map(summariesFor(characters.map((c) => c.malId)).map((a) => [a.malId, a]))
-  return characters.flatMap(({ malId, ...character }) => {
-    const title = titles.get(malId)
-    return title ? [{ ...character, anime: title }] : []
+export function favoriteItems(stored: StoredFavorite[]): FavoriteItem[] {
+  const titles = new Map(summariesFor(stored.map((item) => (typeof item === 'number' ? item : item.malId))).map((a) => [a.malId, a]))
+  return stored.flatMap((item): FavoriteItem[] => {
+    const title = titles.get(typeof item === 'number' ? item : item.malId)
+    if (!title) return []
+    return typeof item === 'number' ? [{ kind: 'anime', anime: title }] : [{ kind: 'character', id: item.id, name: item.name, imageUrl: item.imageUrl, anime: title }]
   })
 }
 

@@ -3,15 +3,15 @@ import { alias } from 'drizzle-orm/sqlite-core'
 import { Hono } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
 import { HTTPException } from 'hono/http-exception'
-import { type AccountInfo, type AvatarCrop, type ProfileSettings, type PersonCard, type SessionInfo, type ShareInfo, confirmPasswordSchema, profileUpdateSchema, shareUpdateSchema, userSettingsSchema } from '@yoru/shared'
+import { type AccountInfo, type AvatarCrop, type ProfileSettings, type ProfileUpdate, type PersonCard, type SessionInfo, type ShareInfo, confirmPasswordSchema, profileUpdateSchema, shareUpdateSchema, userSettingsSchema } from '@yoru/shared'
 import { db, now } from '../db/client'
-import { activity, animeNotes, blocks, continueHidden, feedEvents, imports, invites, listEntries, notifications, sessions, users, watchProgress } from '../db/schema'
+import { type StoredFavorite, activity, animeNotes, blocks, continueHidden, feedEvents, imports, invites, listEntries, notifications, sessions, users, watchProgress } from '../db/schema'
 import { type AppEnv, currentSessionId, destroySession, requireAuth, toUser } from '../lib/auth'
 import { randomToken, verifyPassword } from '../lib/crypto'
 import { parseBody } from '../lib/validate'
 import { animeExtras } from '../services/extras'
 import { pickedFavorites } from '../services/lists'
-import { characterCards, personCards, summariesFor } from '../services/social'
+import { favoriteItems, personCards, summariesFor } from '../services/social'
 import { MAX_AVATAR_BYTES, MAX_GIF_AVATAR_BYTES, imageType, removeAvatar, saveAvatar } from './users'
 
 const inviter = alias(users, 'inviter')
@@ -59,27 +59,27 @@ function readProfile(userId: number): ProfileSettings {
       shareActivity: users.shareActivity,
       bannerMalId: users.bannerMalId,
       favorites: users.favorites,
-      favoriteCharacters: users.favoriteCharacters,
     })
     .from(users)
     .where(eq(users.id, userId))
     .get()!
-  return { ...row, favorites: summariesFor(pickedFavorites(userId, row.favorites)), favoriteCharacters: characterCards(row.favoriteCharacters) }
+  return { ...row, favorites: favoriteItems(pickedFavorites(userId, row.favorites)) }
 }
 
-async function resolveCharacters(userId: number, picked: { id: number; malId: number }[]) {
-  const saved = db.select({ characters: users.favoriteCharacters }).from(users).where(eq(users.id, userId)).get()!.characters
-  const unique = [...new Map(picked.map((c) => [c.id, c])).values()]
+async function resolveFavorites(userId: number, picked: NonNullable<ProfileUpdate['favorites']>): Promise<StoredFavorite[]> {
+  const saved = db.select({ favorites: users.favorites }).from(users).where(eq(users.id, userId)).get()!.favorites
+  const unique = [...new Map(picked.map((item) => [typeof item === 'number' ? `anime:${item}` : `character:${item.id}`, item])).values()]
   const found = await Promise.all(
-    unique.map(async ({ id, malId }) => {
-      const known = saved.find((c) => c.id === id)
+    unique.map(async (item): Promise<StoredFavorite | null> => {
+      if (typeof item === 'number') return item
+      const known = saved.find((stored) => typeof stored !== 'number' && stored.id === item.id)
       if (known) return known
-      if (!summariesFor([malId]).length) return null
-      const character = (await animeExtras(malId)).characters.find((c) => c.id === id)
-      return character ? { id, malId, name: character.name, imageUrl: character.imageUrl } : null
+      if (!summariesFor([item.malId]).length) return null
+      const character = (await animeExtras(item.malId)).characters.find((c) => c.id === item.id)
+      return character ? { id: item.id, malId: item.malId, name: character.name, imageUrl: character.imageUrl } : null
     }),
   )
-  return found.filter((c) => c !== null)
+  return pickedFavorites(userId, found.filter((item) => item !== null))
 }
 
 export const meRoutes = new Hono<AppEnv>()
@@ -88,15 +88,13 @@ export const meRoutes = new Hono<AppEnv>()
   .patch('/profile', async (c) => {
     const input = await parseBody(c, profileUpdateSchema)
     const known = (ids: number[]) => new Set(summariesFor(ids).map((a) => a.malId))
-    const { favoriteCharacters: picked, ...fields } = input
-    const favorites = input.favorites ? pickedFavorites(c.get('user').id, input.favorites) : undefined
-    const favoriteCharacters = picked ? await resolveCharacters(c.get('user').id, picked) : undefined
+    const { favorites: picked, ...fields } = input
+    const favorites = picked ? await resolveFavorites(c.get('user').id, picked) : undefined
     const patch = {
       ...fields,
       ...(input.displayName !== undefined ? { displayName: input.displayName || null } : {}),
       ...(input.bio !== undefined ? { bio: input.bio || null } : {}),
       ...(favorites !== undefined ? { favorites } : {}),
-      ...(favoriteCharacters !== undefined ? { favoriteCharacters } : {}),
       ...(input.bannerMalId ? { bannerMalId: known([input.bannerMalId]).has(input.bannerMalId) ? input.bannerMalId : null } : {}),
     }
     if (Object.keys(patch).length) db.update(users).set(patch).where(eq(users.id, c.get('user').id)).run()

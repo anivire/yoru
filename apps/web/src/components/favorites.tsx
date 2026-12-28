@@ -1,6 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { type AnimeCharacter, type AnimeSummary, FAVORITE_FILTER, type FavoriteCharacter, PROFILE_FAVORITES_MAX, type ProfileSettings, type ProfileUpdate, type UserProfile } from '@yoru/shared'
-import { Button, Dialog, DialogContent, DialogTrigger, Image, Input, Skeleton, Tooltip, cn, toast } from '@yoru/ui'
+import { type AnimeCharacter, type AnimeSummary, FAVORITE_FILTER, type FavoriteItem, PROFILE_FAVORITES_MAX, type ProfileSettings, type ProfileUpdate, type UserProfile } from '@yoru/shared'
+import { Button, Dialog, DialogContent, DialogTrigger, Image, Input, Segmented, Skeleton, Tooltip, cn, toast } from '@yoru/ui'
 import { RiAddFill, RiArrowLeftSLine, RiCheckFill, RiCloseFill, RiEdit2Fill, RiHeart3Fill, RiHeart3Line, RiSearchFill } from '@remixicon/react'
 import { type ReactNode, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -13,10 +13,14 @@ import { TLink } from './transition-link'
 
 const SUGGESTIONS = 48
 const SAVE_KEY = ['my-profile', 'favorites']
-const CARDS = 'grid grid-cols-3 gap-x-3 gap-y-4 @lg:grid-cols-5'
+const CARDS = 'grid grid-cols-3 gap-x-3 gap-y-4 @2xl:grid-cols-6 @4xl:gap-x-4'
 const PICKER = 'grid grid-cols-[repeat(auto-fill,minmax(6rem,1fr))] gap-x-3 gap-y-4'
 
-type Picked = Pick<ProfileSettings, 'favorites' | 'favoriteCharacters'>
+type FavoriteCharacter = Extract<FavoriteItem, { kind: 'character' }>
+
+function favoriteKey(item: FavoriteItem) {
+  return item.kind === 'anime' ? `anime:${item.anime.malId}` : `character:${item.id}`
+}
 
 function useFavorites() {
   const { t } = useTranslation()
@@ -34,42 +38,33 @@ function useFavorites() {
       void client.invalidateQueries({ queryKey: ['profile'] })
     },
   })
-  const latest = () => client.getQueryData<ProfileSettings>(['my-profile'])
-  const patch = (next: Partial<Picked>) => {
+  const toggle = (item: FavoriteItem) => {
+    const current = client.getQueryData<ProfileSettings>(['my-profile'])?.favorites
+    if (!current) return
+    const key = favoriteKey(item)
+    const picked = current.some((other) => favoriteKey(other) === key)
+    if (!picked && current.length >= PROFILE_FAVORITES_MAX) {
+      toast.error(t('profile.favorites.full', { count: PROFILE_FAVORITES_MAX }))
+      return
+    }
+    const favorites = picked ? current.filter((other) => favoriteKey(other) !== key) : [...current, item]
     void client.cancelQueries({ queryKey: ['my-profile'], exact: true })
-    client.setQueryData<ProfileSettings>(['my-profile'], (prev) => (prev ? { ...prev, ...next } : prev))
+    client.setQueryData<ProfileSettings>(['my-profile'], (prev) => (prev ? { ...prev, favorites } : prev))
+    save.mutate({ favorites: favorites.map((other) => (other.kind === 'anime' ? other.anime.malId : { id: other.id, malId: other.anime.malId })) })
   }
-  const full = () => toast.error(t('profile.favorites.full', { count: PROFILE_FAVORITES_MAX }))
-  const toggleTitle = (anime: AnimeSummary) => {
-    const current = latest()?.favorites
-    if (!current) return
-    const picked = current.some((a) => a.malId === anime.malId)
-    if (!picked && current.length >= PROFILE_FAVORITES_MAX) return full()
-    const favorites = picked ? current.filter((a) => a.malId !== anime.malId) : [...current, anime]
-    patch({ favorites })
-    save.mutate({ favorites: favorites.map((a) => a.malId) })
-  }
-  const toggleCharacter = (character: FavoriteCharacter) => {
-    const current = latest()?.favoriteCharacters
-    if (!current) return
-    const picked = current.some((c) => c.id === character.id)
-    if (!picked && current.length >= PROFILE_FAVORITES_MAX) return full()
-    const favoriteCharacters = picked ? current.filter((c) => c.id !== character.id) : [...current, character]
-    patch({ favoriteCharacters })
-    save.mutate({ favoriteCharacters: favoriteCharacters.map((c) => ({ id: c.id, malId: c.anime.malId })) })
-  }
-  return { profile: settings.data, toggleTitle, toggleCharacter }
+  return { favorites: settings.data?.favorites, toggle }
 }
 
 function toFavorite(character: AnimeCharacter, anime: AnimeSummary): FavoriteCharacter {
-  return { id: character.id, name: character.name, imageUrl: character.imageUrl, anime }
+  return { kind: 'character', id: character.id, name: character.name, imageUrl: character.imageUrl, anime }
 }
 
 export function CharacterHeart({ character, anime }: { character: AnimeCharacter; anime: AnimeSummary }) {
   const { t } = useTranslation()
-  const { profile, toggleCharacter } = useFavorites()
-  if (!profile) return null
-  const active = profile.favoriteCharacters.some((c) => c.id === character.id)
+  const { favorites, toggle } = useFavorites()
+  if (!favorites) return null
+  const item = toFavorite(character, anime)
+  const active = favorites.some((other) => favoriteKey(other) === favoriteKey(item))
   const label = active ? t('profile.favorites.unmarkCharacter') : t('profile.favorites.markCharacter')
   return (
     <Tooltip content={label}>
@@ -77,7 +72,7 @@ export function CharacterHeart({ character, anime }: { character: AnimeCharacter
         type="button"
         aria-pressed={active}
         aria-label={label}
-        onClick={() => toggleCharacter(toFavorite(character, anime))}
+        onClick={() => toggle(item)}
         className={cn(
           'absolute left-2 top-2 grid size-8 cursor-pointer place-items-center rounded-full bg-black/60 text-white transition-opacity hover:bg-black/75 focus-visible:opacity-100 pointer-coarse:opacity-100 [&_svg]:size-4',
           active ? 'text-danger' : 'opacity-0 group-hover/character:opacity-100',
@@ -89,21 +84,22 @@ export function CharacterHeart({ character, anime }: { character: AnimeCharacter
   )
 }
 
-function Slots({ items, onRemove }: { items: { id: number; imageUrl: string | null; label: ReactNode }[]; onRemove: (id: number) => void }) {
+function Slots({ items, onRemove }: { items: FavoriteItem[]; onRemove: (item: FavoriteItem) => void }) {
   const { t } = useTranslation()
   return (
-    <div className="grid grid-cols-5 gap-3">
+    <div className="grid grid-cols-3 gap-3 sm:grid-cols-6">
       {Array.from({ length: PROFILE_FAVORITES_MAX }, (_, i) => {
         const item = items[i]
         if (!item) return <div key={`empty-${i}`} className="aspect-[2/3] rounded-xl border-2 border-dashed border-border" />
+        const image = item.kind === 'anime' ? item.anime.imageUrl : item.imageUrl
         return (
-          <Tooltip key={item.id} content={item.label}>
+          <Tooltip key={favoriteKey(item)} content={item.kind === 'anime' ? <AnimeTitle anime={item.anime} /> : item.name}>
             <div className="relative aspect-[2/3] overflow-hidden rounded-xl bg-muted">
-              {item.imageUrl ? <Image src={item.imageUrl} alt="" className="size-full object-cover" /> : null}
+              {image ? <Image src={image} alt="" className="size-full object-cover" /> : null}
               <button
                 type="button"
                 aria-label={t('profile.favorites.remove')}
-                onClick={() => onRemove(item.id)}
+                onClick={() => onRemove(item)}
                 className="absolute right-1.5 top-1.5 grid size-6 cursor-pointer place-items-center rounded-full bg-black/60 text-white hover:bg-black/75 [&_svg]:size-4"
               >
                 <RiCloseFill />
@@ -154,9 +150,8 @@ function TitlePicker({ wholeList, picked, onPick }: { wholeList?: boolean; picke
   })
   return (
     <div className="flex flex-col gap-3">
-      <div className="sticky top-0 z-10 -mx-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-border bg-popover px-6 py-3">
-        <span className="text-sm font-semibold">{query ? t('profile.favorites.results') : t('profile.favorites.fromFavorites')}</span>
-        <div className="relative w-full sm:w-64">
+      <div className="sticky top-0 z-10 -mx-6 bg-popover px-6 py-2">
+        <div className="relative">
           <RiSearchFill className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-subtle-foreground" />
           <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={wholeList ? t('profile.favorites.searchList') : t('profile.favorites.searchTitles')} className="h-9 rounded-lg pl-9 text-sm" />
         </div>
@@ -176,12 +171,12 @@ function TitlePicker({ wholeList, picked, onPick }: { wholeList?: boolean; picke
   )
 }
 
-function CharacterPicker({ anime, picked, onPick, onBack }: { anime: AnimeSummary; picked: number[]; onPick: (character: FavoriteCharacter) => void; onBack: () => void }) {
+function CharacterPicker({ anime, picked, onPick, onBack }: { anime: AnimeSummary; picked: number[]; onPick: (item: FavoriteItem) => void; onBack: () => void }) {
   const { t } = useTranslation()
   const extras = useQuery({ queryKey: keys.extras(anime.malId), queryFn: () => api.extras(anime.malId), staleTime: 60 * 60_000 })
   return (
     <div className="flex flex-col gap-3">
-      <div className="sticky top-0 z-10 -mx-6 flex items-center gap-2 border-t border-border bg-popover px-6 py-3">
+      <div className="sticky top-0 z-10 -mx-6 flex items-center gap-2 bg-popover px-6 py-2">
         <Button variant="ghost" size="icon-sm" aria-label={t('common.back')} onClick={onBack}>
           <RiArrowLeftSLine />
         </Button>
@@ -206,67 +201,52 @@ function CharacterPicker({ anime, picked, onPick, onBack }: { anime: AnimeSummar
   )
 }
 
-function TitlesEditor() {
-  const { profile, toggleTitle } = useFavorites()
-  if (!profile) return <Skeleton className="h-96 rounded-xl" />
-  const remove = (id: number) => {
-    const anime = profile.favorites.find((a) => a.malId === id)
-    if (anime) toggleTitle(anime)
-  }
+function Editor() {
+  const { t } = useTranslation()
+  const { favorites, toggle } = useFavorites()
+  const [tab, setTab] = useState<FavoriteItem['kind']>('anime')
+  const [source, setSource] = useState<AnimeSummary | null>(null)
+  if (!favorites) return <Skeleton className="h-96 rounded-xl" />
   return (
     <>
-      <Slots items={profile.favorites.map((a) => ({ id: a.malId, imageUrl: a.imageUrl, label: <AnimeTitle anime={a} /> }))} onRemove={remove} />
-      <TitlePicker picked={profile.favorites.map((a) => a.malId)} onPick={toggleTitle} />
+      <Slots items={favorites} onRemove={toggle} />
+      <div className="flex flex-col gap-1">
+        <Segmented
+          value={tab}
+          onChange={setTab}
+          options={[
+            { value: 'anime', label: t('profile.favorites.anime') },
+            { value: 'character', label: t('profile.favorites.characters') },
+          ]}
+        />
+        {tab === 'anime' ? (
+          <TitlePicker key="anime" picked={favorites.flatMap((item) => (item.kind === 'anime' ? [item.anime.malId] : []))} onPick={(anime) => toggle({ kind: 'anime', anime })} />
+        ) : source ? (
+          <CharacterPicker anime={source} picked={favorites.flatMap((item) => (item.kind === 'character' ? [item.id] : []))} onPick={toggle} onBack={() => setSource(null)} />
+        ) : (
+          <TitlePicker key="character" wholeList onPick={setSource} />
+        )}
+      </div>
     </>
   )
 }
 
-function CharactersEditor() {
-  const { profile, toggleCharacter } = useFavorites()
-  const [anime, setAnime] = useState<AnimeSummary | null>(null)
-  if (!profile) return <Skeleton className="h-96 rounded-xl" />
-  const remove = (id: number) => {
-    const character = profile.favoriteCharacters.find((c) => c.id === id)
-    if (character) toggleCharacter(character)
-  }
-  return (
-    <>
-      <Slots items={profile.favoriteCharacters.map((c) => ({ id: c.id, imageUrl: c.imageUrl, label: c.name }))} onRemove={remove} />
-      {anime ? (
-        <CharacterPicker anime={anime} picked={profile.favoriteCharacters.map((c) => c.id)} onPick={toggleCharacter} onBack={() => setAnime(null)} />
-      ) : (
-        <TitlePicker wholeList onPick={setAnime} />
-      )}
-    </>
-  )
-}
-
-function EditorDialog({ title, description, children }: { title: string; description: string; children: ReactNode }) {
+function EditorDialog() {
   const { t } = useTranslation()
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <Button size="sm" variant="ghost" aria-label={`${t('profile.favorites.edit')}: ${title}`}>
+        <Button size="sm" variant="ghost" className="-mr-2.5">
           <RiEdit2Fill />
           {t('profile.favorites.edit')}
         </Button>
       </DialogTrigger>
-      <DialogContent title={title} description={description} className="w-[min(92vw,44rem)]">
-        <div className="flex flex-col gap-5 px-6 pb-6 pt-2">{children}</div>
+      <DialogContent title={t('profile.favorites.title')} description={t('profile.favorites.hint', { count: PROFILE_FAVORITES_MAX })} className="w-[min(92vw,44rem)]">
+        <div className="flex flex-col gap-5 px-6 pb-6 pt-2">
+          <Editor />
+        </div>
       </DialogContent>
     </Dialog>
-  )
-}
-
-function FavoriteBlock({ title, action, empty, children }: { title: string; action?: ReactNode; empty: string | null; children: ReactNode }) {
-  return (
-    <section className="@container min-w-0">
-      <div className="mb-3 flex h-8 items-center justify-between gap-3">
-        <h3 className="truncate text-sm font-semibold">{title}</h3>
-        {action}
-      </div>
-      {empty ? <p className="text-sm text-muted-foreground">{empty}</p> : <div className={CARDS}>{children}</div>}
-    </section>
   )
 }
 
@@ -286,69 +266,37 @@ function CharacterTile({ character }: { character: FavoriteCharacter }) {
   )
 }
 
-export function FavoriteSections({ profile, self }: { profile: UserProfile; self: boolean }) {
+export function FavoriteSection({ profile, self }: { profile: UserProfile; self: boolean }) {
   const { t } = useTranslation()
-  const { favorites, favoriteCharacters } = profile
   return (
-    <div className="@container">
-      <div className="grid gap-6 @3xl:grid-cols-2">
-        {favorites.length || self ? (
-          <FavoriteBlock
-            title={t('profile.favorites.titles')}
-            empty={favorites.length ? null : t('profile.favorites.noTitles')}
-            action={
-              self ? (
-                <EditorDialog title={t('profile.favorites.titles')} description={t('profile.favorites.titlesHint', { count: PROFILE_FAVORITES_MAX })}>
-                  <TitlesEditor />
-                </EditorDialog>
-              ) : null
-            }
-          >
-            {favorites.map((anime) => (
-              <AnimeCard key={anime.malId} anime={anime} />
-            ))}
-          </FavoriteBlock>
-        ) : null}
-        {favoriteCharacters.length || self ? (
-          <FavoriteBlock
-            title={t('profile.favorites.characters')}
-            empty={favoriteCharacters.length ? null : t('profile.favorites.noCharacters')}
-            action={
-              self ? (
-                <EditorDialog title={t('profile.favorites.characters')} description={t('profile.favorites.charactersHint', { count: PROFILE_FAVORITES_MAX })}>
-                  <CharactersEditor />
-                </EditorDialog>
-              ) : null
-            }
-          >
-            {favoriteCharacters.map((character) => (
-              <CharacterTile key={character.id} character={character} />
-            ))}
-          </FavoriteBlock>
-        ) : null}
+    <section className="@container">
+      <div className="mb-3 flex h-8 items-center justify-between gap-3">
+        <h3 className="truncate text-sm font-semibold">{t('profile.favorites.title')}</h3>
+        {self ? <EditorDialog /> : null}
       </div>
-    </div>
+      {profile.favorites.length ? (
+        <div className={CARDS}>
+          {profile.favorites.map((item) => (item.kind === 'anime' ? <AnimeCard key={favoriteKey(item)} anime={item.anime} /> : <CharacterTile key={favoriteKey(item)} character={item} />))}
+        </div>
+      ) : (
+        <p className="text-sm text-muted-foreground">{t('profile.favorites.empty')}</p>
+      )}
+    </section>
   )
 }
 
 export function FavoritesSkeleton() {
   return (
-    <div className="@container">
-      <div className="grid gap-6 @3xl:grid-cols-2">
-        {[0, 1].map((block) => (
-          <section key={block} className="@container min-w-0">
-            <Skeleton className="mb-3 h-8 w-36 rounded-md" />
-            <div className={CARDS}>
-              {Array.from({ length: PROFILE_FAVORITES_MAX }, (_, i) => (
-                <div key={i} className="flex flex-col gap-2">
-                  <Skeleton className="aspect-[2/3] rounded-xl" />
-                  <Skeleton className="h-4 w-4/5 rounded-md" />
-                </div>
-              ))}
-            </div>
-          </section>
+    <section className="@container">
+      <Skeleton className="mb-3 h-8 w-56 rounded-md" />
+      <div className={CARDS}>
+        {Array.from({ length: PROFILE_FAVORITES_MAX }, (_, i) => (
+          <div key={i} className="flex flex-col gap-2">
+            <Skeleton className="aspect-[2/3] rounded-xl" />
+            <Skeleton className="h-4 w-4/5 rounded-md" />
+          </div>
         ))}
       </div>
-    </div>
+    </section>
   )
 }

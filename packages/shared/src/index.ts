@@ -275,12 +275,7 @@ export interface AnimeCharacter {
   voiceActor: { id: number; name: string; imageUrl: string | null } | null
 }
 
-export interface FavoriteCharacter {
-  id: number
-  name: string
-  imageUrl: string | null
-  anime: AnimeSummary
-}
+export type FavoriteItem = { kind: 'anime'; anime: AnimeSummary } | { kind: 'character'; id: number; name: string; imageUrl: string | null; anime: AnimeSummary }
 
 export interface PersonRole {
   anime: AnimeSummary
@@ -945,16 +940,14 @@ export interface ProfileSettings {
   friendsVisibility: Visibility
   shareActivity: boolean
   bannerMalId: number | null
-  favorites: AnimeSummary[]
-  favoriteCharacters: FavoriteCharacter[]
+  favorites: FavoriteItem[]
 }
 
-export const PROFILE_FAVORITES_MAX = 5
+export const PROFILE_FAVORITES_MAX = 6
 
 export const profileUpdateSchema = z.object({
   bannerMalId: z.number().int().positive().nullable().optional(),
-  favorites: z.array(z.number().int().positive()).max(PROFILE_FAVORITES_MAX).optional(),
-  favoriteCharacters: z.array(z.object({ id: z.number().int().positive(), malId: z.number().int().positive() })).max(PROFILE_FAVORITES_MAX).optional(),
+  favorites: z.array(z.union([z.number().int().positive(), z.object({ id: z.number().int().positive(), malId: z.number().int().positive() })])).max(PROFILE_FAVORITES_MAX).optional(),
   displayName: z.string().trim().max(40).nullable().optional(),
   bio: z.string().trim().max(300).nullable().optional(),
   profileVisibility: z.enum(['everyone', 'friends']).optional(),
@@ -980,8 +973,7 @@ export interface UserProfile {
   friends: number
   statuses: Record<ListStatus, number> | null
   banner: string | null
-  favorites: AnimeSummary[]
-  favoriteCharacters: FavoriteCharacter[]
+  favorites: FavoriteItem[]
 }
 
 export type FriendTitles = Record<number, UserCard[]>
