@@ -3,7 +3,7 @@ import type { Episode } from '@yoru/shared'
 import { db } from '../db/client'
 import { watchProgress } from '../db/schema'
 import { isActive } from '../providers/chain'
-import type { AnimeRow } from './anime'
+import { type AnimeRow, currentStatus } from './anime'
 import { type JikanEpisode, type JikanEpisodeVideo, jikan } from './jikan'
 import { getEntry } from './lists'
 import { providerEpisodes } from './provider'
@@ -11,7 +11,7 @@ import { providerEpisodes } from './provider'
 const HOUR = 3_600_000
 
 async function jikanEpisodes(row: AnimeRow): Promise<JikanEpisode[]> {
-  const ttl = row.status === 'finished' ? 7 * 24 * HOUR : 3 * HOUR
+  const ttl = currentStatus(row) === 'finished' ? 7 * 24 * HOUR : 3 * HOUR
   const all: JikanEpisode[] = []
   for (let page = 1; page <= 30; page++) {
     const res = await jikan.episodes(row.malId, page, ttl)
@@ -22,7 +22,7 @@ async function jikanEpisodes(row: AnimeRow): Promise<JikanEpisode[]> {
 }
 
 async function jikanThumbs(row: AnimeRow): Promise<Map<number, string>> {
-  const ttl = row.status === 'finished' ? 7 * 24 * HOUR : 6 * HOUR
+  const ttl = currentStatus(row) === 'finished' ? 7 * 24 * HOUR : 6 * HOUR
   const map = new Map<number, string>()
   for (let page = 1; page <= 5; page++) {
     const res = await jikan.episodeVideos(row.malId, page, ttl)
@@ -37,6 +37,7 @@ async function jikanThumbs(row: AnimeRow): Promise<Map<number, string>> {
 }
 
 export async function episodeList(userId: number, row: AnimeRow): Promise<Episode[]> {
+  const ended = currentStatus(row) === 'finished'
   const useJikan = isActive('metadata', 'jikan')
   const [meta, thumbs, provider] = await Promise.all([
     useJikan ? jikanEpisodes(row).catch(() => [] as JikanEpisode[]) : [],
@@ -55,13 +56,13 @@ export async function episodeList(userId: number, row: AnimeRow): Promise<Episod
       .map((p) => [p.episode, p]),
   )
   const watchedUpTo = getEntry(userId, row.malId)?.progress ?? 0
-  const count = row.episodes || Math.max(meta.at(-1)?.mal_id ?? 0, provider.length ? Number(provider.at(-1)!.episodeInt) : 0, row.status === 'finished' ? 1 : 0)
+  const count = row.episodes || Math.max(meta.at(-1)?.mal_id ?? 0, provider.length ? Number(provider.at(-1)!.episodeInt) : 0, ended ? 1 : 0)
   const result: Episode[] = []
   for (let n = 1; n <= count; n++) {
     const m = metaByNumber.get(n)
     const p = progress.get(n)
     const providerEpisode = available.get(n)
-    if (!m && !providerEpisode && n > (row.latestEpisode ?? 0) && row.status !== 'finished') continue
+    if (!m && !providerEpisode && n > (row.latestEpisode ?? 0) && !ended) continue
     result.push({
       number: n,
       title: m?.title || providerEpisode?.episodeTitle || null,

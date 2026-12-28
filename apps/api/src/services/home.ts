@@ -5,7 +5,7 @@ import { activity, anime, continueHidden, listEntries, providerReleases, watchPr
 import { featureEnabled } from '../lib/features'
 import { cacheGet } from '../lib/http'
 import { queueAnimeRefresh } from '../jobs/anime-backfill'
-import { nextAiringAt, toSummary } from './anime'
+import { currentStatus, nextAiringAt, toSummary } from './anime'
 import type { JikanEpisodeVideo, JikanList } from './jikan'
 import { airedEpisode } from './aired'
 import { allEntries } from './lists'
@@ -66,9 +66,10 @@ export async function homeData(userId: number): Promise<HomeData> {
       position = 0
       duration = 0
     }
-    const limit = a.status === 'finished' ? a.episodes : (airedEpisode(a.malId, a.latestEpisode) ?? a.episodes)
+    const ended = currentStatus(a) === 'finished'
+    const limit = ended ? a.episodes : (airedEpisode(a.malId, a.latestEpisode) ?? a.episodes)
     if (limit && episode > limit) continue
-    const pendingTranslation = a.status !== 'finished' && (a.latestEpisode ?? 0) < episode
+    const pendingTranslation = !ended && (a.latestEpisode ?? 0) < episode
     continueWatching.push({
       anime: toSummary(a),
       episode,

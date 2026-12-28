@@ -2,10 +2,10 @@ import { eq, inArray } from 'drizzle-orm'
 import type { AnimeDetails, AnimeSummary } from '@yoru/shared'
 import { db, now } from '../db/client'
 import { anime } from '../db/schema'
-import { UpstreamError } from '../lib/http'
+import { UpstreamError, orStale } from '../lib/http'
 import { activeProviders, primaryMetadata } from '../providers/chain'
 import { nextBroadcast } from '../lib/time'
-import { airedEpisode } from './aired'
+import { airedEpisode, hasNextEpisode } from './aired'
 import { type A365Series, absoluteA365Url, anime365 } from './anime365'
 import { type JikanAnime, jikanImage, normalizeStatus, normalizeType } from './jikan'
 
@@ -16,9 +16,10 @@ const HOUR = 3_600_000
 const SEASONS: Record<string, string> = { зима: 'winter', весна: 'spring', лето: 'summer', осень: 'fall' }
 
 export function currentStatus(row: AnimeRow): string | null {
-  if (row.status !== 'upcoming') return row.status
+  if (hasNextEpisode(row.malId)) return 'airing'
+  if (row.status !== 'upcoming' && row.status !== 'airing') return row.status
   const aired = airedEpisode(row.malId, row.latestEpisode) ?? 0
-  if (aired <= 0) return 'upcoming'
+  if (aired <= 0) return row.status
   return row.episodes && aired >= row.episodes ? 'finished' : 'airing'
 }
 
@@ -170,11 +171,22 @@ function maxAge(row: AnimeRow): number {
   return row.status === 'finished' ? 7 * 24 * HOUR : 6 * HOUR
 }
 
+const refreshing = new Map<number, Promise<AnimeRow>>()
+
 export async function ensureAnime(malId: number, opts: { force?: boolean } = {}): Promise<AnimeRow> {
   const row = getAnimeRow(malId)
   const providers = activeProviders('metadata')
   const fresh = row && !needsCard(row, providers[0]?.id ?? null) && Date.now() - Date.parse(row.detailsFetchedAt!) < maxAge(row)
   if (row && fresh && !opts.force) return row
+  let refresh = refreshing.get(malId)
+  if (!refresh) {
+    refresh = refreshAnime(malId, row, providers).finally(() => refreshing.delete(malId))
+    refreshing.set(malId, refresh)
+  }
+  return row?.detailsFetchedAt && !opts.force ? orStale(refresh, row) : refresh
+}
+
+async function refreshAnime(malId: number, row: AnimeRow | undefined, providers: ReturnType<typeof activeProviders<'metadata'>>): Promise<AnimeRow> {
   let lastError: unknown = null
   for (const [index, provider] of providers.entries()) {
     let data: AnimeInsert | null

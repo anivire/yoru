@@ -97,7 +97,7 @@ async function request<T>(path: string): Promise<T> {
       throw error
     }
     if (res.status === 429 || res.status >= 500) {
-      if (attempt === 3) throw new UpstreamError('jikan', res.status, `Jikan HTTP ${res.status}`)
+      if (attempt === (res.status === 429 ? 3 : 1)) throw new UpstreamError('jikan', res.status, `Jikan HTTP ${res.status}`)
       await sleep(1500 * (attempt + 1))
       continue
     }

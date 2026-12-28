@@ -10,12 +10,15 @@ const INTERVAL_MS = 3 * 60_000
 const WANTED_LIMIT = 500
 const SINGLE_PAUSE_MS = 1000
 
-const failed = new Set<number>()
+const RETRY_FAILED_MS = 60 * 60_000
+
+const failed = new Map<number, number>()
 const wanted = new Map<number, boolean>()
 let running = false
 let timer: NodeJS.Timeout | null = null
 
 function pending(): number[] {
+  for (const [id, at] of failed) if (Date.now() - at > RETRY_FAILED_MS) failed.delete(id)
   const primary = primaryMetadata()?.id
   const queued = [...wanted.keys()].filter((id) => !failed.has(id)).slice(0, BATCH)
   if (queued.length) return queued
@@ -26,7 +29,7 @@ function pending(): number[] {
       and(
         primary ? or(isNull(anime.detailsFetchedAt), and(isNotNull(anime.source), ne(anime.source, primary))) : isNull(anime.detailsFetchedAt),
         sql`${anime.malId} in (select ${listEntries.malId} from ${listEntries})`,
-        failed.size ? notInArray(anime.malId, [...failed]) : undefined,
+        failed.size ? notInArray(anime.malId, [...failed.keys()]) : undefined,
       ),
     )
     .limit(BATCH)
@@ -46,7 +49,7 @@ async function refresh(ids: number[]): Promise<boolean> {
     wanted.delete(malId)
     if (!outdated && !needsCard(getAnimeRow(malId), primary?.id ?? null)) continue
     const row = await ensureAnime(malId).catch(() => null)
-    if (needsCard(row ?? undefined, primary?.id ?? null)) failed.add(malId)
+    if (needsCard(row ?? undefined, primary?.id ?? null)) failed.set(malId, Date.now())
     await sleep(SINGLE_PAUSE_MS)
   }
   return true

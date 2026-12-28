@@ -134,11 +134,21 @@ async function throttle() {
   recent.push(lastRequestAt)
 }
 
+const DOWN_MS = 60_000
+let downUntil = 0
+
 async function request<T>(path: string, params: Record<string, string | number> = {}): Promise<T> {
   const query = new URLSearchParams(Object.entries(params).map(([k, v]) => [k, String(v)]))
   for (let attempt = 0; ; attempt++) {
+    if (Date.now() < downUntil) throw new UpstreamError('shikimori', 0, 'Shikimori is unreachable')
     await throttle()
-    const res = await upstream('shikimori', 'Shikimori', `${sourceUrl('shikimori')}/api${path}${query.size ? `?${query}` : ''}`)
+    let res: Response
+    try {
+      res = await upstream('shikimori', 'Shikimori', `${sourceUrl('shikimori')}/api${path}${query.size ? `?${query}` : ''}`)
+    } catch (error) {
+      downUntil = Date.now() + DOWN_MS
+      throw error
+    }
     if (res.status === 429 && attempt < 2) {
       await sleep((Number(res.headers.get('Retry-After')) || 2) * 1000)
       continue

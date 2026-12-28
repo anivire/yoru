@@ -29,6 +29,8 @@ async function bootstrapAdmin() {
   console.log(`[yoru] no admin yet, create one at ${env.appUrl}/invite/${code}`)
 }
 
+process.on('unhandledRejection', (error) => console.error('[yoru] unhandled rejection', error))
+
 runMigrations()
 loadExtensions()
 await bootstrapAdmin()

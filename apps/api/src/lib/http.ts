@@ -72,6 +72,16 @@ export function cachePurgeExpired() {
   for (const [key, at] of failedAt) if (Date.now() - at > FAILURE_BACKOFF_MS) failedAt.delete(key)
 }
 
+const STALE_WAIT_MS = 2500
+
+export function orStale<T>(fresh: Promise<T>, stale: T): Promise<T> {
+  let timer: NodeJS.Timeout
+  const wait = new Promise<T>((resolve) => {
+    timer = setTimeout(() => resolve(stale), STALE_WAIT_MS)
+  })
+  return Promise.race([fresh, wait]).finally(() => clearTimeout(timer))
+}
+
 const inflight = new Map<string, Promise<unknown>>()
 const failedAt = new Map<string, number>()
 
@@ -81,7 +91,7 @@ export async function cached<T>(key: string, ttlMs: number | ((value: T) => numb
   const stale = row ? (JSON.parse(row.value) as T) : null
   if (stale !== null && Date.now() - (failedAt.get(key) ?? 0) < FAILURE_BACKOFF_MS) return stale
   const pending = inflight.get(key)
-  if (pending) return pending as Promise<T>
+  if (pending) return stale === null ? (pending as Promise<T>) : orStale(pending as Promise<T>, stale)
   const promise = load()
     .then((value) => {
       cacheSet(key, value, typeof ttlMs === 'function' ? ttlMs(value) : ttlMs)
@@ -95,7 +105,7 @@ export async function cached<T>(key: string, ttlMs: number | ((value: T) => numb
     })
     .finally(() => inflight.delete(key))
   inflight.set(key, promise)
-  return promise
+  return stale === null ? promise : orStale(promise, stale)
 }
 
 export function badRequest(message: string): never {
