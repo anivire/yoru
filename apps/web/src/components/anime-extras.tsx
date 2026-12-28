@@ -258,7 +258,7 @@ export function ScreenshotsSection({ malId }: { malId: number }) {
     )
   }
   if (!data?.length) return null
-  const items = data.map((shot, i) => ({ src: shot.full, title: `${t('anime.screenshots')} ${i + 1}` }))
+  const items = data.map((shot, i) => ({ src: shot.full, thumb: shot.thumb, title: `${t('anime.screenshots')} ${i + 1}` }))
   return (
     <Section title={t('anime.screenshots')} className="mb-12 mt-0">
       <Rail>
